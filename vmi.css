@@ -1,9 +1,10 @@
 :root {
-  --vmi-green: #007A5E;
-  --vmi-green-dark: #005F49;
-  --vmi-green-deep: #004D3B;
-  --vmi-green-soft: #E8F4F0;
-  --vmi-green-border: #B5D8CD;
+  /* Money Dad palette (kept the old variable names so the rest of the stylesheet works) */
+  --vmi-green: #2F5FB3;
+  --vmi-green-dark: #23488A;
+  --vmi-green-deep: #1B3870;
+  --vmi-green-soft: #EAF0FA;
+  --vmi-green-border: #BFD0EE;
   --bg: #F2F4F6;
   --surface: #FFFFFF;
   --surface-alt: #F8FAFB;
@@ -48,7 +49,29 @@ body {
   padding: 0 20px;
 }
 
-/* Institutional Top Header */
+/* Training-simulator notice under the header */
+.sim-banner {
+  background: #FFF6D6;
+  border-bottom: 1px solid #E9D48A;
+  color: #5A4A12;
+  font-size: 13px;
+  padding: 8px 0;
+}
+
+/* Leave room at the bottom so Dad never covers the wizard buttons */
+body { padding-bottom: 150px; }
+
+/* Phones: let grid/flex children shrink so the page fits the screen (and Dad stays visible) */
+.vmi-workspace, .vmi-workspace > *, .vmi-main-card, .vmi-step-pane, .vmi-subbar-inner, .vmi-user-bar,
+.vmi-profile-wrap, .vmi-grid-2 > *, .vmi-grid-3 > *, .vmi-method-grid > *, .vmi-q-block, .vmi-field { min-width: 0; }
+.vmi-profile-select, .vmi-input, .vmi-select { max-width: 100%; }
+.vmi-table-wrap { overflow-x: auto; max-width: 100%; }
+@media (max-width: 600px) {
+  .vmi-profile-wrap { flex-wrap: wrap; width: 100%; }
+  .vmi-profile-select { width: 100%; }
+}
+
+/* Top Header */
 .vmi-top-header {
   background: var(--surface);
   border-bottom: 3px solid var(--vmi-green);
@@ -565,7 +588,7 @@ body {
 
 .vmi-input:focus,
 .vmi-select:focus {
-  outline: 2px solid rgba(0, 122, 94, 0.25);
+  outline: 2px solid rgba(47, 95, 179, 0.25);
   border-color: var(--vmi-green);
 }
 

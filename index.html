@@ -3,33 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EDS · Pajamų mokesčio deklaracijos (GPM311) pildymas vedliu — VMI</title>
-  <meta name="description" content="Valstybinė mokesčių inspekcija (EDS) — mokomasis GPM311 metinės pajamų mokesčio deklaracijos pildymo vedlio simuliatorius.">
+  <title>Money Dad · Deklaracijos treniruoklis</title>
+  <meta name="claude:search" content="A practice simulator for filling in a Lithuanian annual income tax declaration (GPM311) step by step, with a cartoon dad in the corner who explains each step, cracks jokes and reacts to your answers in Lithuanian or English. Testers click through groups A to G, see a refund or tax-due result and submit a pretend declaration. It is a training mock-up, not a government site.">
+  <meta name="description" content="Mokomasis GPM311 metinės pajamų deklaracijos pildymo treniruoklis su Money Dad pagalbininku. Tai ne VMI svetainė.">
   <link rel="stylesheet" href="vmi.css">
 </head>
 <body data-vmi-step="pradzia" data-vmi-group="0">
-  <!-- Official VMI Institutional Header -->
+  <!-- Training simulator header (not an official site) -->
   <header class="vmi-top-header">
     <div class="vmi-container vmi-top-inner">
       <div class="vmi-brand">
         <svg class="vmi-logo-svg" viewBox="0 0 48 48" aria-hidden="true">
-          <rect x="2" y="2" width="44" height="44" rx="6" fill="#007A5E" />
-          <path d="M11 16L17.5 32L24 16" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M27 32V16L32 25L37 16V32" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <rect x="2" y="2" width="44" height="44" rx="12" fill="#2F5FB3" />
+          <circle cx="24" cy="19" r="8" fill="#F3C9A2" />
+          <path d="M17.5 23.5 Q24 19.5 30.5 23.5 Q24 26 17.5 23.5 Z" fill="#6E5A48" />
+          <rect x="13" y="30" width="22" height="5" rx="2" fill="#5B3A1E" />
+          <rect x="21.5" y="29" width="5" height="7" rx="1" fill="none" stroke="#E3B341" stroke-width="1.6" />
         </svg>
         <div>
-          <h1 class="vmi-org-name">Valstybinė mokesčių inspekcija</h1>
-          <p class="vmi-org-sub">Elektroninio deklaravimo sistema (EDS) · deklaravimas.vmi.lt (mokomoji aplinka)</p>
+          <h1 class="vmi-org-name">Money Dad · Deklaracijos treniruoklis</h1>
+          <p class="vmi-org-sub">Mokomasis GPM311 pildymo vedlio simuliatorius · ne VMI svetainė</p>
         </div>
       </div>
 
       <div class="vmi-top-links">
-        <span class="vmi-badge-sandbox">Simuliacinis EDS vedlys (be Smart-ID)</span>
-        <span>D.U.K.</span>
-        <span>Pagalba</span>
+        <span class="vmi-badge-sandbox">Treniruoklis · niekas niekur nesiunčiama</span>
       </div>
     </div>
   </header>
+  <div class="sim-banner" role="note">
+    <div class="vmi-container">
+      <strong>Tai mokomasis treniruoklis, ne VMI ir ne tikra deklaracija.</strong>
+      Visi duomenys pavyzdiniai – neįvesk savo tikro asmens kodo ar sąskaitos. Tikrą deklaraciją pildyk tik oficialioje VMI sistemoje.
+    </div>
+  </div>
 
   <!-- Wizard Sub-header -->
   <div class="vmi-subbar">
@@ -158,7 +165,7 @@
           </div>
           <div class="vmi-field">
             <label for="a-code">Asmens kodas</label>
-            <input type="text" id="a-code" name="personalCode" class="vmi-input mono" data-vmi-field="a-code" value="39905120000">
+            <input type="text" id="a-code" name="personalCode" class="vmi-input mono" data-vmi-field="a-code" value="39905120005">
           </div>
           <div class="vmi-field">
             <label for="a-email">El. paštas pranešimams</label>
@@ -180,7 +187,7 @@
           </div>
           <div class="vmi-field">
             <label for="a-iban">Sąskaitos numeris (IBAN)</label>
-            <input type="text" id="a-iban" name="iban" class="vmi-input mono" data-vmi-field="a-iban" value="LT127300010123456789">
+            <input type="text" id="a-iban" name="iban" class="vmi-input mono" data-vmi-field="a-iban" value="LT717300010123456789">
           </div>
         </div>
 
@@ -739,11 +746,11 @@
             <h2 class="vmi-pane-title">Deklaracija pateikta ir priimta</h2>
             <p class="vmi-pane-subtitle">Peržiūrėti priimtą deklaraciją vėliau galite skiltyje „Deklaravimas → Pateikti dokumentai ir formos“.</p>
           </div>
-          <span class="vmi-form-code-pill mono" id="submitted-doc-id">Dok. Nr. EDS-2026-0000</span>
+          <span class="vmi-form-code-pill mono" id="submitted-doc-id">Treniruotės Nr. TRN-2026-0000</span>
         </div>
 
         <div class="vmi-alert is-success">
-          <strong>Statusas: Priimta</strong> · Papildomas statusas: <em>Vertinami deklaracijos duomenys</em> · Pateikta: <span class="mono" id="submitted-timestamp"></span>
+          <strong>Treniruotė baigta: deklaracija „priimta“</strong> · Papildomas statusas: <em>Vertinami deklaracijos duomenys</em> · Pateikta: <span class="mono" id="submitted-timestamp"></span>
         </div>
 
         <div class="vmi-outcome-box" id="submitted-outcome-box">
@@ -754,7 +761,7 @@
 
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px" id="submitted-action-row">
           <button type="button" class="vmi-btn vmi-btn-primary" id="btn-open-viisp" style="display:none" data-vmi-field="payViispBtn">
-            Mokėti pajamų mokestį (per VIISP)
+            Mokėti pajamų mokestį (simuliacija)
           </button>
           <button type="button" class="vmi-btn" id="btn-print-pdf" data-vmi-field="downloadPdfBtn">
             Atsisiųsti PDF / Spausdinti
@@ -768,7 +775,7 @@
         </div>
 
         <div class="vmi-alert is-success" id="viisp-paid-banner" style="display:none;margin-top:14px">
-          <strong>Mokėjimas per VIISP patvirtintas ✓</strong> Įmoka pagal kodą <span class="mono">1441</span> užregistruota mokomojoje sistemoje.
+          <strong>Mokėjimo simuliacija baigta ✓</strong> Tikrame gyvenime mokėtum per VIISP su įmokos kodu <span class="mono">1441</span>. Čia nieko nesumokėta.
         </div>
       </div>
 
@@ -787,15 +794,15 @@
   <div class="vmi-modal-backdrop" id="viisp-modal" role="dialog" aria-modal="true" aria-labelledby="viisp-modal-title">
     <div class="vmi-modal">
       <div class="vmi-modal-head">
-        <h3 id="viisp-modal-title">VIISP · Elektroninių valdžios vartų mokėjimas</h3>
+        <h3 id="viisp-modal-title">Mokėjimo simuliacija (ne tikras mokėjimas)</h3>
         <button type="button" class="vmi-btn vmi-btn-sm" id="btn-close-viisp">Uždaryti</button>
       </div>
       <div class="vmi-modal-body">
-        <p style="margin-top:0;font-size:13.5px">Pasirinkite mokėjimo būdą mokėtinai GPM sumai apmokėti (mokomasis simuliatorius):</p>
+        <p style="margin-top:0;font-size:13.5px">Taip atrodytų mokėtinos GPM sumos apmokėjimas. Čia niekas nemokama ir niekur nesiunčiama:</p>
         <div class="vmi-table-wrap">
           <table class="vmi-table">
             <tbody>
-              <tr><th>Gavėjas</th><td>Valstybinė mokesčių inspekcija prie LR FM</td></tr>
+              <tr><th>Gavėjas (tikrame gyvenime)</th><td>VMI, per oficialią mokėjimo sistemą</td></tr>
               <tr><th>Įmokos kodas</th><td class="mono"><strong>1441</strong> (Gyventojų pajamų mokestis)</td></tr>
               <tr><th>Mokėtina suma</th><td class="mono"><strong id="viisp-modal-amount">0,00 €</strong></td></tr>
             </tbody>
@@ -821,11 +828,14 @@
   <!-- Institutional Footer -->
   <footer class="vmi-footer">
     <div class="vmi-container vmi-footer-inner">
-      <span>© Valstybinė mokesčių inspekcija prie Lietuvos Respublikos finansų ministerijos (Mokomoji EDS GPM311 vedlio kopija)</span>
-      <span>Sukurta pagal oficialų VMI vedlio vadovą testavimui be Smart-ID</span>
+      <span>Money Dad · studentų projektas. Nesusijęs su Valstybine mokesčių inspekcija.</span>
+      <span>Vedlio eiga atkartota pagal viešą VMI vaizdo instrukciją mokymosi tikslais. Skaičiavimai apytiksliai.</span>
     </div>
   </footer>
 
   <script src="vmi.js"></script>
+  <script src="strings.js"></script>
+  <script src="coach-strings.js"></script>
+  <script src="dad.js"></script>
 </body>
 </html>

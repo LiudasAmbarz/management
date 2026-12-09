@@ -68,15 +68,15 @@
       profileId: profileId || 'refund',
       currentStep: 'pradzia',
       submitted: false,
-      submittedDocId: 'EDS-2026-841920',
+      submittedDocId: 'TRN-2026-841920',
       submittedAt: '',
       viispPaid: false,
       groupA: {
         fullName: 'Jonas Jonaitis',
-        personalCode: '39905120000',
+        personalCode: '39905120005',
         email: 'jonas.jonaitis@pavyzdys.lt',
         phone: '+370 600 00000',
-        iban: 'LT127300010123456789',
+        iban: 'LT717300010123456789',
         resident: 'taip',
         married: 'ne',
         disabilityNpd: 'none'
@@ -142,7 +142,7 @@
 
     if (profileId === 'due') {
       base.groupA.fullName = 'Ieva Petraitė';
-      base.groupA.personalCode = '49811040000';
+      base.groupA.personalCode = '49811040006';
       base.groupA.email = 'ieva.petraite@pavyzdys.lt';
       base.groupB.employers = [
         { id: 1, employer: 'UAB „Šiaurės kava“', code: '01', country: 'LT', gross: 7200, gpmWithheld: 450.00 },
@@ -152,7 +152,7 @@
       base.groupG.tuitionAmount = 0;
     } else if (profileId === 'iv') {
       base.groupA.fullName = 'Tomas Kazlauskas';
-      base.groupA.personalCode = '39708220000';
+      base.groupA.personalCode = '39708220009';
       base.groupA.email = 'tomas.kazlauskas@pavyzdys.lt';
       base.groupB.employers = [
         { id: 1, employer: 'UAB „Vilniaus logistika“', code: '01', country: 'LT', gross: 14400, gpmWithheld: 1277.71 }
@@ -394,7 +394,7 @@
     }
     var cleanIban = String(s.groupA.iban || '').replace(/\s+/g, '').toUpperCase();
     if (calc.status === 'refund' && !/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(cleanIban)) {
-      errors.push('A Grupė: norint susigrąžinti permoką, būtina įvesti galiojantį IBAN sąskaitos numerį (pvz., LT127300010123456789).');
+      errors.push('A Grupė: norint susigrąžinti permoką, būtina įvesti galiojantį IBAN sąskaitos numerį (pvz., LT717300010123456789).');
     }
     if (s.groupC.hasIv === 'taip' && s.groupC.expenseMethod === 'actual' && nonNeg(s.groupC.ivExpenses) > nonNeg(s.groupC.ivRevenue)) {
       errors.push('C Grupė: faktiškai patirtos individualios veiklos išlaidos negali viršyti gautų pajamų.');
@@ -1198,7 +1198,7 @@
           }
           $('review-confirm-error').style.display = 'none';
           state.submitted = true;
-          state.submittedDocId = 'EDS-2026-' + String(Math.floor(100000 + Math.random() * 899999));
+          state.submittedDocId = 'TRN-2026-' + String(Math.floor(100000 + Math.random() * 899999));
           state.submittedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
           try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (_e) {}
           $('draft-restore-banner').style.display = 'none';
