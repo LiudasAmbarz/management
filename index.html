@@ -73,6 +73,16 @@
           <span class="vmi-form-code-pill mono">Forma GPM311</span>
         </div>
 
+        <div class="vmi-alert is-amber vmi-alert-actions" id="draft-restore-banner" style="display:none">
+          <div>
+            <strong>Rastas išsaugotas juodraštis:</strong> galite tęsti anksčiau pradėtą GPM311 deklaracijos pildymą arba jį pašalinti.
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="vmi-btn vmi-btn-primary vmi-btn-sm" id="btn-restore-draft">Atkurti juodraštį</button>
+            <button type="button" class="vmi-btn vmi-btn-sm vmi-btn-danger" id="btn-discard-draft">Šalinti</button>
+          </div>
+        </div>
+
         <div class="vmi-pazyma-box">
           <div class="vmi-pazyma-bar">
             <div>
@@ -180,11 +190,14 @@
             <button type="button" class="vmi-help-btn" data-help-toggle="help-a-res" aria-label="Paaiškinimas">?</button>
           </div>
           <div class="vmi-help-popover" id="help-a-res">
-            Nuolatinis Lietuvos gyventojas deklaruoja visas per mokestinį laikotarpį Lietuvoje ir užsienyje gautas pajamas.
+            Nuolatinis Lietuvos gyventojas deklaruoja visas per mokestinį laikotarpį Lietuvoje ir užsienyje gautas pajamas. Nenuolatiniai Lietuvos gyventojai teikia formą GPM314 ir negali taikyti metinio NPD bei GPMĮ 21 str. lengvatų.
           </div>
           <div class="vmi-radio-row">
             <label class="vmi-radio-pill"><input type="radio" name="a-resident" value="taip" checked data-vmi-field="a-resident-yes"> Taip</label>
             <label class="vmi-radio-pill"><input type="radio" name="a-resident" value="ne" data-vmi-field="a-resident-no"> Ne</label>
+          </div>
+          <div class="vmi-alert is-warn" id="a-nonresident-warn" style="display:none;margin-top:10px;margin-bottom:0">
+            <strong>Dėmesio:</strong> pasirinkus „Ne“ (nenuolatinis Lietuvos gyventojas), formoje GPM311 metinis NPD (0,00 €) ir GPMĮ 21 str. lengvatos netaikomi. Realiame EDS nenuolatiniams gyventojams skirta forma <strong>GPM314</strong>.
           </div>
         </div>
 
@@ -204,8 +217,8 @@
               <label for="a-disability">Dalyvumo (darbingumo) lygis</label>
               <select id="a-disability" name="disabilityNpd" class="vmi-select" data-vmi-field="a-disability">
                 <option value="none">Nenustatytas (taikomas standartinis NPD)</option>
-                <option value="30-55">30–55 % dalyvumas (padidintas NPD)</option>
-                <option value="0-25">0–25 % dalyvumas (maksimalus NPD)</option>
+                <option value="30-55">30–55 % dalyvumas (padidintas 12 684 € NPD)</option>
+                <option value="0-25">0–25 % dalyvumas (maksimalus 13 524 € NPD)</option>
               </select>
             </div>
           </div>
@@ -228,7 +241,7 @@
             <button type="button" class="vmi-help-btn" data-help-toggle="help-b-npd" aria-label="Paaiškinimas">?</button>
           </div>
           <div class="vmi-help-popover" id="help-b-npd">
-            Jei per metus keitėte darbą arba gavote priedą, mėnesinis darbdavių taikytas NPD gali viršyti metinį NPD — tokiu atveju deklaracijoje susidaro mokėtina GPM suma.
+            2025 m. metinis NPD (MNPD) skaičiuojamas pagal bendrą metinę pajamų sumą (GMP): iki 12 456 € = 8 964 €; nuo 12 456 € iki 28 647,48 € = 8 964 − 0,49 × (GMP − 12 456); nuo 28 647,48 € iki 34 370,67 € = 4 800 − 0,18 × (GMP − 7 704); virš 34 370,67 € = 0 €. Virš 126 532,80 € (60 VDU) daliai taikomas 32 % GPM.
           </div>
 
           <div class="vmi-table-wrap">
@@ -274,7 +287,7 @@
 
         <div class="vmi-q-block">
           <div class="vmi-q-head">
-            <p class="vmi-q-title">Ar 2025 m. gavote Sodros ligos, motinystės ar nedarbo išmokų, kurių nėra sąraše?</p>
+            <p class="vmi-q-title">Ar 2025 m. gavote Sodros ligos, motinystės ar nedarbo išmokų (kodas 03, 15 % GPM)?</p>
           </div>
           <div class="vmi-radio-row">
             <label class="vmi-radio-pill"><input type="radio" name="b-has-sodra" value="ne" checked data-vmi-field="b-sodra-no"> Ne</label>
@@ -291,6 +304,7 @@
                 <input type="number" id="b-sodra-gpm" class="vmi-input mono" min="0" step="10" value="67.50" data-vmi-field="b-sodra-gpm">
               </div>
             </div>
+            <span class="vmi-field-hint" id="b-sodra-calc-hint">Ligos išmokai taikomas 15 % GPM tarifas; suma taip pat įskaičiuojama į metinį GMP skaičiuojant MNPD.</span>
           </div>
         </div>
       </div>
@@ -311,7 +325,7 @@
             <button type="button" class="vmi-help-btn" data-help-toggle="help-c-iv" aria-label="Paaiškinimas">?</button>
           </div>
           <div class="vmi-help-popover" id="help-c-iv">
-            Galite pasirinkti 30 % nuo gautų pajamų (be išlaidas pagrindžiančių dokumentų) arba faktiškai patirtas išlaidas.
+            Galite pasirinkti 30 % nuo gautų pajamų (be dokumentų) arba faktiškai patirtas išlaidas. 2025 m. GPM tarifas: iki 20 000 € pelno — 5 %, tarp 20 000 € ir 35 000 € tolygiai didėja nuo 5 % iki 15 %, nuo 35 000 € — 15 %. Sodros įmokos (PSD 6,98 % ir VSD 12,52 % nuo 90 % pelno) administruojamos Sodroje.
           </div>
           <div class="vmi-radio-row">
             <label class="vmi-radio-pill"><input type="radio" name="c-has-iv" value="ne" checked data-vmi-field="c-iv-no"> Ne</label>
@@ -360,7 +374,7 @@
               <div class="vmi-field">
                 <label for="c-iv-expenses">Leidžiami atskaitymai / išlaidos (€)</label>
                 <input type="number" id="c-iv-expenses" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="c-iv-expenses">
-                <span class="vmi-field-hint" id="c-iv-calc-hint">Apmokestinamasis pelnas: 0,00 € · Orientacinis GPM (5 %): 0,00 €</span>
+                <span class="vmi-field-hint" id="c-iv-calc-hint">Apmokestinamasis pelnas: 0,00 € · IV GPM (5,0 %): 0,00 €</span>
               </div>
             </div>
           </div>
@@ -378,7 +392,7 @@
             <div class="vmi-field">
               <label for="c-vl-revenue">Pajamos su verslo liudijimu (€)</label>
               <input type="number" id="c-vl-revenue" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="c-vl-revenue">
-              <span class="vmi-field-hint">Mokestis už verslo liudijimą jau sumokėtas iš anksto (papildomas GPM skaičiuojamas tik viršijus 45 000 € ribą).</span>
+              <span class="vmi-field-hint" id="c-vl-calc-hint">Iki 45 000 € fiksuotas mokestis jau sumokėtas iš anksto; viršijanti dalis apmokestinama kaip IV (su 30 % atskaitymais).</span>
             </div>
           </div>
         </div>
@@ -460,6 +474,8 @@
             </div>
           </div>
         </div>
+
+        <div class="vmi-field-hint" id="d-calc-hint">D Grupės skaičiuojamas GPM (15 %): 0,00 €</div>
       </div>
 
       <!-- STEP 5: E GRUPĖ -->
@@ -467,27 +483,33 @@
         <div class="vmi-pane-head">
           <div>
             <h2 class="vmi-pane-title">E Grupė · Palūkanos, dividendai ir finansinės priemonės</h2>
-            <p class="vmi-pane-subtitle">Banko indėlių palūkanos, akcijų / ETF pardavimo pelnas ir gauti dividendai.</p>
+            <p class="vmi-pane-subtitle">Banko indėlių ir P2P palūkanos, akcijų / ETF pardavimo pelnas ir gauti dividendai.</p>
           </div>
           <span class="vmi-form-code-pill mono">GPM311E / H</span>
         </div>
 
         <div class="vmi-q-block">
           <div class="vmi-q-head">
-            <p class="vmi-q-title">Ar 2025 m. gavote palūkanų už indėlius ar P2P skolinimą?</p>
+            <p class="vmi-q-title">Ar 2025 m. gavote palūkanų už indėlius, obligacijas ar P2P skolinimą?</p>
             <button type="button" class="vmi-help-btn" data-help-toggle="help-e-int" aria-label="Paaiškinimas">?</button>
           </div>
           <div class="vmi-help-popover" id="help-e-int">
-            Iki 500 € per metus gautos indėlių ir vertybinių popierių palūkanos neapmokestinamos; viršijanti dalis apmokestinama 15 % GPM.
+            Iki 500 € per metus neapmokestinamos tik banko indėlių ir obligacijų palūkanos. P2P sutelktinio finansavimo ar suteiktų paskolų palūkanos apmokestinamos 15 % GPM nuo pirmo euro.
           </div>
           <div class="vmi-radio-row">
             <label class="vmi-radio-pill"><input type="radio" name="e-has-int" value="ne" checked data-vmi-field="e-int-no"> Ne</label>
             <label class="vmi-radio-pill"><input type="radio" name="e-has-int" value="taip" data-vmi-field="e-int-yes"> Taip</label>
           </div>
           <div class="vmi-subpanel" id="e-int-panel">
-            <div class="vmi-field">
-              <label for="e-interest">Gautų palūkanų suma (€)</label>
-              <input type="number" id="e-interest" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="e-interest">
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="e-interest">Indėlių ir obligacijų palūkanos (€, 500 € lengvata)</label>
+                <input type="number" id="e-interest" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="e-interest">
+              </div>
+              <div class="vmi-field">
+                <label for="e-p2p-interest">P2P / paskolų palūkanos (€, 15 % nuo pirmo euro)</label>
+                <input type="number" id="e-p2p-interest" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="e-p2p-interest">
+              </div>
             </div>
           </div>
         </div>
@@ -536,6 +558,8 @@
             </div>
           </div>
         </div>
+
+        <div class="vmi-field-hint" id="e-calc-hint">E Grupės apskaičiuotas GPM (15 %): 0,00 €</div>
       </div>
 
       <!-- STEP 6: F GRUPĖ -->
@@ -543,7 +567,7 @@
         <div class="vmi-pane-head">
           <div>
             <h2 class="vmi-pane-title">F Grupė · Kitos pajamos</h2>
-            <p class="vmi-pane-subtitle">Dovanos iš ne artimų giminaičių, laimėjimai ir kitos kitose grupėse nepriskirtos pajamos.</p>
+            <p class="vmi-pane-subtitle">Dovanos iš ne artimų giminaičių, laimėjimai ir kitos ne darbo santykių pajamos (15 % GPM).</p>
           </div>
           <span class="vmi-form-code-pill mono">GPM311F1 / F2</span>
         </div>
@@ -566,7 +590,7 @@
 
         <div class="vmi-q-block">
           <div class="vmi-q-head">
-            <p class="vmi-q-title">Ar gavote kitų apmokestinamųjų pajamų (pvz., honorarų, prizų)?</p>
+            <p class="vmi-q-title">Ar gavote kitų apmokestinamųjų pajamų (pvz., honorarų, prizų, 15 % GPM)?</p>
           </div>
           <div class="vmi-radio-row">
             <label class="vmi-radio-pill"><input type="radio" name="f-has-other" value="ne" checked data-vmi-field="f-other-no"> Ne</label>
@@ -585,6 +609,8 @@
             </div>
           </div>
         </div>
+
+        <div class="vmi-field-hint" id="f-calc-hint">F Grupės apskaičiuotas GPM (15 %): 0,00 €</div>
       </div>
 
       <!-- STEP 7: G GRUPĖ -->
@@ -658,6 +684,8 @@
             </div>
           </div>
         </div>
+
+        <div class="vmi-field-hint" id="g-calc-hint">Pritaikyta lengvata: 1 600,00 € · Sumažina metinį GPM: 320,00 €</div>
       </div>
 
       <!-- STEP 8: DEKLARACIJOS FORMAVIMAS IR PERŽIŪRA -->
@@ -699,7 +727,7 @@
             <span>Patvirtinu, kad šioje GPM311 deklaracijoje pateikti duomenys yra teisingi (mokomoji deklaracija).</span>
           </label>
           <div class="vmi-alert is-warn" id="review-confirm-error" style="display:none;margin-top:10px;margin-bottom:0">
-            Prieš pateikdami deklaraciją, pažymėkite patvirtinimo varnelę.
+            Prieš pateikdami deklaraciją, pažymėkite patvirtinimo varnelę ir ištaisykite klaidas.
           </div>
         </div>
       </div>
@@ -745,7 +773,7 @@
       </div>
 
       <!-- Wizard Footer Navigation -->
-      <div class="vmi-pane-footer" id="wizard-footer-nav">
+      <div class="vmi-pane-footer" id="wizard-footer-nav" style="display:none">
         <button type="button" class="vmi-btn" id="btn-step-prev" data-vmi-field="prevBtn">← Atgal</button>
         <div class="vmi-footer-right">
           <button type="button" class="vmi-btn" id="btn-save-draft" data-vmi-field="saveDraftBtn">Išsaugoti juodraštį</button>

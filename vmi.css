@@ -350,6 +350,25 @@ body {
   color: var(--warn-ink);
 }
 
+.vmi-alert.is-amber {
+  border-color: #EBD29B;
+  background: #FEF8E8;
+  color: #7D5306;
+}
+
+.vmi-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vmi-val-list {
+  margin: 6px 0 0 0;
+  padding-left: 18px;
+}
+
 /* Method Cards on Start Step */
 .vmi-method-grid {
   display: grid;

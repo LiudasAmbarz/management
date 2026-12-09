@@ -2,19 +2,31 @@
   'use strict';
 
   var TAX_CONSTANTS = {
-    MMA_ANNUAL_2025: 12456, // 1038 * 12 (2025 tax period filed in spring 2026)
-    MAX_NPD_ANNUAL: 8964,   // 747 * 12
-    NPD_SLOPE: 0.49,
-    NPD_30_55: 12684,       // 1057 * 12
-    NPD_0_25: 13524,        // 1127 * 12
+    MMA_ANNUAL_2025: 12456,           // 1038 * 12 (2025 tax period filed in spring 2026)
+    MAX_NPD_ANNUAL: 8964,             // 747 * 12
+    NPD_SLOPE_1: 0.49,
+    NPD_THRESHOLD_1: 28647.48,        // 2387.29 * 12
+    NPD_BASE_2: 4800,                 // 400 * 12
+    NPD_SLOPE_2: 0.18,
+    NPD_OFFSET_2: 7704,               // 642 * 12
+    NPD_ZERO_2025: 34370.67,
+    NPD_30_55: 12684,                 // 1057 * 12
+    NPD_0_25: 13524,                  // 1127 * 12
     GPM_RATE: 0.20,
+    PROGRESSIVE_WORK_THRESHOLD: 126532.80, // 60 VDU in 2025
+    PROGRESSIVE_WORK_RATE: 0.32,
     PASSIVE_GPM_RATE: 0.15,
-    IV_SIMPLIFIED_RATE: 0.05,
+    IV_CREDIT_MIN_PROFIT: 20000,
+    IV_CREDIT_MAX_PROFIT: 35000,
+    IV_BASE_RATE: 0.15,
+    VL_EXEMPT_REVENUE: 45000,
     EXEMPT_INTEREST_OR_FIN: 500,
     EXEMPT_GIFT_NON_RELATIVE: 2500,
     PENSION_LIFE_MAX: 1500,
     LENGVATA_MAX_SHARE: 0.25
   };
+
+  var DRAFT_STORAGE_KEY = 'vmi_mock_draft_v1';
 
   var STEPS = [
     { id: 'pradzia', shortLabel: '0', title: 'Pradžia ir pažyma', meta: '00:04 – 00:27' },
@@ -102,6 +114,7 @@
       groupE: {
         hasInt: 'ne',
         interest: 0,
+        p2pInterest: 0,
         hasFin: 'ne',
         finSale: 0,
         finBuy: 0,
@@ -141,7 +154,6 @@
       base.groupA.fullName = 'Tomas Kazlauskas';
       base.groupA.personalCode = '39708220000';
       base.groupA.email = 'tomas.kazlauskas@pavyzdys.lt';
-      // 14400 gross -> annual NPD = 8964 - 0.49*(14400-12456) = 8011.44 -> GPM = 1277.71
       base.groupB.employers = [
         { id: 1, employer: 'UAB „Vilniaus logistika“', code: '01', country: 'LT', gross: 14400, gpmWithheld: 1277.71 }
       ];
@@ -157,50 +169,83 @@
     return base;
   }
 
-  function calculateAnnualNpd(annualEmploymentIncome, disabilityMode) {
-    var inc = nonNeg(annualEmploymentIncome);
-    if (inc === 0) return 0;
+  /**
+   * 2025 Lithuanian Annual NPD (MNPD) formula using total annual taxable income (GMP)
+   * and capped at employment gross pay.
+   */
+  function calculateAnnualNpd(gmp, workGross, disabilityMode, isResident) {
+    if (isResident === false) return 0;
+    var work = nonNeg(workGross);
+    if (work <= 0) return 0;
+
     if (disabilityMode === '0-25') {
-      return round2(Math.min(inc, TAX_CONSTANTS.NPD_0_25));
+      return round2(Math.min(work, TAX_CONSTANTS.NPD_0_25));
     }
     if (disabilityMode === '30-55') {
-      return round2(Math.min(inc, TAX_CONSTANTS.NPD_30_55));
+      return round2(Math.min(work, TAX_CONSTANTS.NPD_30_55));
     }
-    if (inc <= TAX_CONSTANTS.MMA_ANNUAL_2025) {
-      return round2(Math.min(inc, TAX_CONSTANTS.MAX_NPD_ANNUAL));
+
+    var totalGmp = nonNeg(gmp);
+    var raw = 0;
+    if (totalGmp <= TAX_CONSTANTS.MMA_ANNUAL_2025) {
+      raw = TAX_CONSTANTS.MAX_NPD_ANNUAL;
+    } else if (totalGmp <= TAX_CONSTANTS.NPD_THRESHOLD_1) {
+      raw = TAX_CONSTANTS.MAX_NPD_ANNUAL - TAX_CONSTANTS.NPD_SLOPE_1 * (totalGmp - TAX_CONSTANTS.MMA_ANNUAL_2025);
+    } else if (totalGmp < TAX_CONSTANTS.NPD_ZERO_2025) {
+      raw = TAX_CONSTANTS.NPD_BASE_2 - TAX_CONSTANTS.NPD_SLOPE_2 * (totalGmp - TAX_CONSTANTS.NPD_OFFSET_2);
+    } else {
+      raw = 0;
     }
-    var val = TAX_CONSTANTS.MAX_NPD_ANNUAL - TAX_CONSTANTS.NPD_SLOPE * (inc - TAX_CONSTANTS.MMA_ANNUAL_2025);
-    return round2(Math.max(0, val));
+    return round2(Math.min(work, Math.max(0, raw)));
+  }
+
+  function calculateWorkGpm(taxableEmployment) {
+    var base = nonNeg(taxableEmployment);
+    if (base <= 0) return 0;
+    if (base <= TAX_CONSTANTS.PROGRESSIVE_WORK_THRESHOLD) {
+      return round2(base * TAX_CONSTANTS.GPM_RATE);
+    }
+    var basePart = TAX_CONSTANTS.PROGRESSIVE_WORK_THRESHOLD * TAX_CONSTANTS.GPM_RATE;
+    var excessPart = (base - TAX_CONSTANTS.PROGRESSIVE_WORK_THRESHOLD) * TAX_CONSTANTS.PROGRESSIVE_WORK_RATE;
+    return round2(basePart + excessPart);
+  }
+
+  /**
+   * 2025 Individuali veikla GPM with statutory tax credit:
+   * - profit <= 20,000 -> 5%
+   * - 20,000 < profit < 35,000 -> scales smoothly from 5% to 15%
+   * - profit >= 35,000 -> 15%
+   */
+  function calculateIvGpm(profit) {
+    var p = nonNeg(profit);
+    if (p <= 0) return 0;
+    if (p <= TAX_CONSTANTS.IV_CREDIT_MIN_PROFIT) {
+      return round2(p * 0.05);
+    }
+    if (p >= TAX_CONSTANTS.IV_CREDIT_MAX_PROFIT) {
+      return round2(p * TAX_CONSTANTS.IV_BASE_RATE);
+    }
+    var credit = p * (0.10 - (2 / 300000) * (p - TAX_CONSTANTS.IV_CREDIT_MIN_PROFIT));
+    return round2(Math.max(0, p * TAX_CONSTANTS.IV_BASE_RATE - credit));
   }
 
   function calculateDeclaration(s) {
-    // Group B: Employment + Sodra
+    var isResident = s.groupA.resident !== 'ne';
+
+    // Group B: Employment (20%/32%) + Sodra Sickness (15%)
     var empGross = 0;
     var empWithheld = 0;
     (s.groupB.employers || []).forEach(function (row) {
       empGross += nonNeg(row.gross);
       empWithheld += nonNeg(row.gpmWithheld);
     });
+    empGross = round2(empGross);
+    empWithheld = round2(empWithheld);
+
     var sodraGross = s.groupB.hasSodra === 'taip' ? nonNeg(s.groupB.sodraAmount) : 0;
     var sodraWithheld = s.groupB.hasSodra === 'taip' ? nonNeg(s.groupB.sodraGpmWithheld) : 0;
 
-    var totalWorkGross = round2(empGross + sodraGross);
-    var annualNpd = calculateAnnualNpd(totalWorkGross, s.groupA.disabilityNpd);
-    var workTaxableBeforeLengvata = round2(Math.max(0, totalWorkGross - annualNpd));
-
-    // Group G: Lengvatos
-    var tuition = s.groupG.hasTuition === 'taip' ? nonNeg(s.groupG.tuitionAmount) : 0;
-    var life = s.groupG.hasLife === 'taip' ? nonNeg(s.groupG.lifeAmount) : 0;
-    var pen3 = s.groupG.hasPen3 === 'taip' ? nonNeg(s.groupG.pen3Amount) : 0;
-
-    var cappedLifeAndPen = round2(Math.min(life + pen3, TAX_CONSTANTS.PENSION_LIFE_MAX));
-    var maxTotalLengvata = round2(workTaxableBeforeLengvata * TAX_CONSTANTS.LENGVATA_MAX_SHARE);
-    var claimedLengvata = round2(Math.min(tuition + cappedLifeAndPen, maxTotalLengvata));
-
-    var workTaxableFinal = round2(Math.max(0, workTaxableBeforeLengvata - claimedLengvata));
-    var workGpmDue = round2(workTaxableFinal * TAX_CONSTANTS.GPM_RATE);
-
-    // Group C: Individuali veikla
+    // Group C: Individuali veikla + Verslo liudijimas (> 45 000 €)
     var ivRevenue = s.groupC.hasIv === 'taip' ? nonNeg(s.groupC.ivRevenue) : 0;
     var ivExpenses = 0;
     if (s.groupC.hasIv === 'taip') {
@@ -209,70 +254,184 @@
         : round2(Math.min(ivRevenue, nonNeg(s.groupC.ivExpenses)));
     }
     var ivProfit = round2(Math.max(0, ivRevenue - ivExpenses));
-    var ivGpmDue = round2(ivProfit * TAX_CONSTANTS.IV_SIMPLIFIED_RATE);
+    var ivGpmDue = calculateIvGpm(ivProfit);
+
+    var vlRevenue = s.groupC.hasVl === 'taip' ? nonNeg(s.groupC.vlRevenue) : 0;
+    var vlExcessRevenue = vlRevenue > TAX_CONSTANTS.VL_EXEMPT_REVENUE
+      ? round2(vlRevenue - TAX_CONSTANTS.VL_EXEMPT_REVENUE)
+      : 0;
+    var vlExcessProfit = round2(vlExcessRevenue * 0.70);
+    var vlGpmDue = calculateIvGpm(vlExcessProfit);
+    var groupCGpmDue = round2(ivGpmDue + vlGpmDue);
 
     // Group D: Property income (15%)
+    var ntSale = s.groupD.hasNt === 'taip' ? nonNeg(s.groupD.ntSale) : 0;
     var ntProfit = (s.groupD.hasNt === 'taip' && s.groupD.nt10Yr !== 'taip')
-      ? round2(Math.max(0, nonNeg(s.groupD.ntSale) - nonNeg(s.groupD.ntBuy)))
+      ? round2(Math.max(0, ntSale - nonNeg(s.groupD.ntBuy)))
       : 0;
+    var autoSale = s.groupD.hasAuto === 'taip' ? nonNeg(s.groupD.autoSale) : 0;
     var autoProfit = s.groupD.hasAuto === 'taip'
-      ? round2(Math.max(0, nonNeg(s.groupD.autoSale) - nonNeg(s.groupD.autoBuy)))
+      ? round2(Math.max(0, autoSale - nonNeg(s.groupD.autoBuy)))
       : 0;
     var rentIncome = s.groupD.hasRent === 'taip' ? nonNeg(s.groupD.rentIncome) : 0;
     var groupDTaxable = round2(ntProfit + autoProfit + rentIncome);
-    var groupDGpmDue = round2(groupDTaxable * TAX_CONSTANTS.PASSIVE_GPM_RATE);
 
-    // Group E: Interest, shares/ETFs, dividends (15%)
-    var interestTaxable = s.groupE.hasInt === 'taip'
-      ? round2(Math.max(0, nonNeg(s.groupE.interest) - TAX_CONSTANTS.EXEMPT_INTEREST_OR_FIN))
-      : 0;
+    // Group E: Deposit interest (500 exempt), P2P interest (0 exempt), shares/ETFs (500 exempt), dividends (15%)
+    var depositInterest = s.groupE.hasInt === 'taip' ? nonNeg(s.groupE.interest) : 0;
+    var p2pInterest = s.groupE.hasInt === 'taip' ? nonNeg(s.groupE.p2pInterest) : 0;
+    var depositInterestTaxable = round2(Math.max(0, depositInterest - TAX_CONSTANTS.EXEMPT_INTEREST_OR_FIN));
+
+    var finSale = s.groupE.hasFin === 'taip' ? nonNeg(s.groupE.finSale) : 0;
     var finProfitRaw = s.groupE.hasFin === 'taip'
-      ? round2(Math.max(0, nonNeg(s.groupE.finSale) - nonNeg(s.groupE.finBuy)))
+      ? round2(Math.max(0, finSale - nonNeg(s.groupE.finBuy)))
       : 0;
     var finTaxable = round2(Math.max(0, finProfitRaw - TAX_CONSTANTS.EXEMPT_INTEREST_OR_FIN));
+
     var divAmount = s.groupE.hasDiv === 'taip' ? nonNeg(s.groupE.divAmount) : 0;
     var divPaid = s.groupE.hasDiv === 'taip' ? nonNeg(s.groupE.divPaid) : 0;
-    var groupEGpmDue = round2((interestTaxable + finTaxable + divAmount) * TAX_CONSTANTS.PASSIVE_GPM_RATE);
+    var groupETaxable = round2(depositInterestTaxable + p2pInterest + finTaxable + divAmount);
 
-    // Group F: Gifts > 2500 & other income
-    var giftTaxable = s.groupF.hasGift === 'taip'
-      ? round2(Math.max(0, nonNeg(s.groupF.giftAmount) - TAX_CONSTANTS.EXEMPT_GIFT_NON_RELATIVE))
-      : 0;
+    // Group F: Gifts > 2500 (15%) & other income (15%)
+    var giftRaw = s.groupF.hasGift === 'taip' ? nonNeg(s.groupF.giftAmount) : 0;
+    var giftTaxable = round2(Math.max(0, giftRaw - TAX_CONSTANTS.EXEMPT_GIFT_NON_RELATIVE));
     var otherAmount = s.groupF.hasOther === 'taip' ? nonNeg(s.groupF.otherAmount) : 0;
     var otherWithheld = s.groupF.hasOther === 'taip' ? nonNeg(s.groupF.otherGpmWithheld) : 0;
-    var groupFGpmDue = round2(giftTaxable * TAX_CONSTANTS.PASSIVE_GPM_RATE + otherAmount * TAX_CONSTANTS.GPM_RATE);
+    var groupFTaxable = round2(giftTaxable + otherAmount);
 
-    var totalIncome = round2(totalWorkGross + ivRevenue + groupDTaxable +
-      (s.groupE.hasInt === 'taip' ? nonNeg(s.groupE.interest) : 0) + finProfitRaw + divAmount +
-      (s.groupF.hasGift === 'taip' ? nonNeg(s.groupF.giftAmount) : 0) + otherAmount);
+    // Total annual taxable income (GMP) used for 2025 MNPD calculation (excludes tax-exempt VL <= 45k)
+    var gmpForNpd = round2(empGross + sodraGross + ivProfit + vlExcessProfit + groupDTaxable + groupETaxable + groupFTaxable);
+    var annualNpd = calculateAnnualNpd(gmpForNpd, empGross, s.groupA.disabilityNpd, isResident);
+
+    var workTaxableBeforeLengvata = round2(Math.max(0, empGross - annualNpd));
+    var nonIvPassiveTaxable = round2(sodraGross + groupDTaxable + groupETaxable + groupFTaxable);
+    var totalNonIvTaxable = round2(workTaxableBeforeLengvata + nonIvPassiveTaxable);
+
+    // Group G: Lengvatos (only for LT residents, capped at 25% of taxable base & 1500 for insurance+III pillar)
+    var tuition = (isResident && s.groupG.hasTuition === 'taip') ? nonNeg(s.groupG.tuitionAmount) : 0;
+    var life = (isResident && s.groupG.hasLife === 'taip') ? nonNeg(s.groupG.lifeAmount) : 0;
+    var pen3 = (isResident && s.groupG.hasPen3 === 'taip') ? nonNeg(s.groupG.pen3Amount) : 0;
+
+    var cappedLifeAndPen = round2(Math.min(life + pen3, TAX_CONSTANTS.PENSION_LIFE_MAX));
+    var maxTotalLengvata = round2(totalNonIvTaxable * TAX_CONSTANTS.LENGVATA_MAX_SHARE);
+    var claimedLengvata = round2(Math.min(tuition + cappedLifeAndPen, maxTotalLengvata));
+
+    // Apply deduction first to 20%/32% employment base, remainder to 15% passive non-IV base
+    var lengvataOnWork = round2(Math.min(claimedLengvata, workTaxableBeforeLengvata));
+    var lengvataOnPassive = round2(Math.min(claimedLengvata - lengvataOnWork, nonIvPassiveTaxable));
+
+    var gpmWorkBeforeLengvata = calculateWorkGpm(workTaxableBeforeLengvata);
+    var gpmPassiveBeforeLengvata = round2(nonIvPassiveTaxable * TAX_CONSTANTS.PASSIVE_GPM_RATE);
+
+    var workGpmDue = calculateWorkGpm(workTaxableBeforeLengvata - lengvataOnWork);
+    var sodraGpmDue = round2(sodraGross * TAX_CONSTANTS.PASSIVE_GPM_RATE);
+    var groupDGpmDue = round2(groupDTaxable * TAX_CONSTANTS.PASSIVE_GPM_RATE);
+    var groupEGpmDue = round2(groupETaxable * TAX_CONSTANTS.PASSIVE_GPM_RATE);
+    var groupFGpmDue = round2(groupFTaxable * TAX_CONSTANTS.PASSIVE_GPM_RATE);
+
+    // Total non-IV passive GPM after any remaining lengvata
+    var nonIvPassiveGpmAfter = round2(Math.max(0, (nonIvPassiveTaxable - lengvataOnPassive) * TAX_CONSTANTS.PASSIVE_GPM_RATE));
+    var lengvataTaxSaved = round2((gpmWorkBeforeLengvata + gpmPassiveBeforeLengvata) - (workGpmDue + nonIvPassiveGpmAfter));
+
+    // Consistent Gross Revenue Total across all groups B–F
+    var totalGrossRevenue = round2(
+      empGross + sodraGross + ivRevenue + vlRevenue +
+      ntSale + autoSale + rentIncome +
+      depositInterest + p2pInterest + finSale + divAmount +
+      giftRaw + otherAmount
+    );
 
     var totalGpmWithheld = round2(empWithheld + sodraWithheld + divPaid + otherWithheld);
-    var totalGpmDue = round2(workGpmDue + ivGpmDue + groupDGpmDue + groupEGpmDue + groupFGpmDue);
+    var totalGpmDue = round2(workGpmDue + nonIvPassiveGpmAfter + groupCGpmDue);
 
     // Positive = Refund (Grąžintina), Negative = Owed (Mokėtina)
     var balance = round2(totalGpmWithheld - totalGpmDue);
-    var expectedWorkGpmWithoutTrap = round2(workTaxableBeforeLengvata * TAX_CONSTANTS.GPM_RATE);
-    var npdDiff = round2(expectedWorkGpmWithoutTrap - (empWithheld + sodraWithheld));
+
+    // Employment NPD recalculation difference (for B-group hint)
+    var npdDiff = round2(gpmWorkBeforeLengvata - empWithheld);
 
     return {
-      totalIncome: totalIncome,
-      totalWorkGross: totalWorkGross,
+      isResident: isResident,
+      totalGrossRevenue: totalGrossRevenue,
+      totalWorkGross: round2(empGross + sodraGross),
+      empGross: empGross,
+      sodraGross: sodraGross,
+      sodraGpmDue: sodraGpmDue,
+      gmpForNpd: gmpForNpd,
       annualNpd: annualNpd,
-      empWithheld: round2(empWithheld + sodraWithheld),
+      empWithheld: empWithheld,
+      sodraWithheld: sodraWithheld,
       npdRecalcDiff: npdDiff > 0.5 ? npdDiff : 0,
       ivRevenue: ivRevenue,
       ivExpenses: ivExpenses,
       ivProfit: ivProfit,
       ivGpmDue: ivGpmDue,
+      vlRevenue: vlRevenue,
+      vlExcessProfit: vlExcessProfit,
+      vlGpmDue: vlGpmDue,
+      groupCGpmDue: groupCGpmDue,
       groupDGpmDue: groupDGpmDue,
       groupEGpmDue: groupEGpmDue,
       groupFGpmDue: groupFGpmDue,
+      workGpmDue: workGpmDue,
       claimedLengvata: claimedLengvata,
-      lengvataRefundSaved: round2(claimedLengvata * TAX_CONSTANTS.GPM_RATE),
+      lengvataTaxSaved: lengvataTaxSaved,
       totalGpmWithheld: totalGpmWithheld,
       totalGpmDue: totalGpmDue,
       balance: balance,
       status: balance > 0.004 ? 'refund' : (balance < -0.004 ? 'due' : 'zero')
+    };
+  }
+
+  function validateDeclaration(s, calc) {
+    var errors = [];
+    var warnings = [];
+
+    if (!String(s.groupA.fullName || '').trim()) {
+      errors.push('A Grupė: neįrašytas vardas ir pavardė.');
+    }
+    if (!String(s.groupA.personalCode || '').trim()) {
+      errors.push('A Grupė: neįrašytas asmens kodas.');
+    }
+    var cleanIban = String(s.groupA.iban || '').replace(/\s+/g, '').toUpperCase();
+    if (calc.status === 'refund' && !/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(cleanIban)) {
+      errors.push('A Grupė: norint susigrąžinti permoką, būtina įvesti galiojantį IBAN sąskaitos numerį (pvz., LT127300010123456789).');
+    }
+    if (s.groupC.hasIv === 'taip' && s.groupC.expenseMethod === 'actual' && nonNeg(s.groupC.ivExpenses) > nonNeg(s.groupC.ivRevenue)) {
+      errors.push('C Grupė: faktiškai patirtos individualios veiklos išlaidos negali viršyti gautų pajamų.');
+    }
+
+    if (s.groupA.resident === 'ne') {
+      warnings.push('A Grupė: pasirinkote „Ne“ (nenuolatinis gyventojas) — MNPD ir GPMĮ 21 str. lengvatos netaikomi.');
+    }
+
+    var emptyTaipChecks = [
+      [s.groupB.hasSodra === 'taip' && nonNeg(s.groupB.sodraAmount) === 0, 'B Grupė (Sodros išmokos)'],
+      [s.groupC.hasIv === 'taip' && nonNeg(s.groupC.ivRevenue) === 0, 'C Grupė (Individuali veikla)'],
+      [s.groupC.hasVl === 'taip' && nonNeg(s.groupC.vlRevenue) === 0, 'C Grupė (Verslo liudijimas)'],
+      [s.groupD.hasNt === 'taip' && nonNeg(s.groupD.ntSale) === 0, 'D Grupė (NT pardavimas)'],
+      [s.groupD.hasAuto === 'taip' && nonNeg(s.groupD.autoSale) === 0, 'D Grupė (Automobilio pardavimas)'],
+      [s.groupD.hasRent === 'taip' && nonNeg(s.groupD.rentIncome) === 0, 'D Grupė (Turto nuoma)'],
+      [s.groupE.hasInt === 'taip' && nonNeg(s.groupE.interest) === 0 && nonNeg(s.groupE.p2pInterest) === 0, 'E Grupė (Palūkanos)'],
+      [s.groupE.hasFin === 'taip' && nonNeg(s.groupE.finSale) === 0, 'E Grupė (Akcijos / ETF)'],
+      [s.groupE.hasDiv === 'taip' && nonNeg(s.groupE.divAmount) === 0, 'E Grupė (Dividendai)'],
+      [s.groupF.hasGift === 'taip' && nonNeg(s.groupF.giftAmount) === 0, 'F Grupė (Dovanos)'],
+      [s.groupF.hasOther === 'taip' && nonNeg(s.groupF.otherAmount) === 0, 'F Grupė (Kitos pajamos)'],
+      [s.groupG.hasTuition === 'taip' && nonNeg(s.groupG.tuitionAmount) === 0, 'G Grupė (Studijų įmokos)'],
+      [s.groupG.hasLife === 'taip' && nonNeg(s.groupG.lifeAmount) === 0, 'G Grupė (Gyvybės draudimas)'],
+      [s.groupG.hasPen3 === 'taip' && nonNeg(s.groupG.pen3Amount) === 0, 'G Grupė (III pakopos pensija)']
+    ];
+    var zeroList = [];
+    emptyTaipChecks.forEach(function (item) {
+      if (item[0]) zeroList.push(item[1]);
+    });
+    if (zeroList.length > 0) {
+      warnings.push('Pažymėta „Taip“, bet įvesta 0,00 €: ' + zeroList.join(', ') + '.');
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors: errors,
+      warnings: warnings
     };
   }
 
@@ -304,6 +463,7 @@
       $('a-phone').value = state.groupA.phone;
       $('a-iban').value = state.groupA.iban;
       setRadio('a-resident', state.groupA.resident);
+      $('a-nonresident-warn').style.display = state.groupA.resident === 'ne' ? 'block' : 'none';
       $('a-married').value = state.groupA.married;
       $('a-disability').value = state.groupA.disabilityNpd;
 
@@ -345,6 +505,7 @@
       setRadio('e-has-int', state.groupE.hasInt);
       $('e-int-panel').classList.toggle('is-open', state.groupE.hasInt === 'taip');
       $('e-interest').value = state.groupE.interest;
+      $('e-p2p-interest').value = state.groupE.p2pInterest;
       setRadio('e-has-fin', state.groupE.hasFin);
       $('e-fin-panel').classList.toggle('is-open', state.groupE.hasFin === 'taip');
       $('e-fin-sale').value = state.groupE.finSale;
@@ -417,6 +578,17 @@
         ].join('');
         tbody.appendChild(tr);
       });
+      if (state.groupB.hasSodra === 'taip' && nonNeg(state.groupB.sodraAmount) > 0) {
+        var trS = document.createElement('tr');
+        trS.innerHTML = [
+          '<td>Sodra (VSDFV)</td>',
+          '<td>Ligos / motinystės išmokos</td>',
+          '<td class="mono">03</td>',
+          '<td class="vmi-num">' + formatLtEur(state.groupB.sodraAmount) + '</td>',
+          '<td class="vmi-num">' + formatLtEur(state.groupB.sodraGpmWithheld) + '</td>'
+        ].join('');
+        tbody.appendChild(trS);
+      }
       if (state.groupG.hasTuition === 'taip' && nonNeg(state.groupG.tuitionAmount) > 0) {
         var trG = document.createElement('tr');
         trG.innerHTML = [
@@ -427,6 +599,43 @@
           '<td class="vmi-num">—</td>'
         ].join('');
         tbody.appendChild(trG);
+      }
+      if (state.groupG.hasLife === 'taip' && nonNeg(state.groupG.lifeAmount) > 0) {
+        var trL = document.createElement('tr');
+        trL.innerHTML = [
+          '<td>Gyvybės draudimo bendrovė</td>',
+          '<td>Gyvybės draudimo įmokos</td>',
+          '<td class="mono">L2</td>',
+          '<td class="vmi-num">' + formatLtEur(state.groupG.lifeAmount) + '</td>',
+          '<td class="vmi-num">—</td>'
+        ].join('');
+        tbody.appendChild(trL);
+      }
+      if (state.groupG.hasPen3 === 'taip' && nonNeg(state.groupG.pen3Amount) > 0) {
+        var trP = document.createElement('tr');
+        trP.innerHTML = [
+          '<td>III pakopos pensijų fondas</td>',
+          '<td>Pensijų kaupimo įmokos</td>',
+          '<td class="mono">L3</td>',
+          '<td class="vmi-num">' + formatLtEur(state.groupG.pen3Amount) + '</td>',
+          '<td class="vmi-num">—</td>'
+        ].join('');
+        tbody.appendChild(trP);
+      }
+    }
+
+    function renderGroupBNpdNote(calc) {
+      var npdNote = $('b-npd-status-note');
+      if (!calc.isResident) {
+        npdNote.textContent = 'Nenuolatiniam gyventojui metinis NPD netaikomas (0,00 €).';
+        npdNote.style.color = 'var(--warn-ink)';
+      } else if (calc.npdRecalcDiff > 0) {
+        npdNote.textContent = 'Pritaikytinas metinis NPD (pagal bendrą GMP ' + formatLtEur(calc.gmpForNpd) + '): ' +
+          formatLtEur(calc.annualNpd) + ' (susidarė ' + formatLtEur(calc.npdRecalcDiff) + ' NPD perskaičiavimo skirtumas).';
+        npdNote.style.color = 'var(--warn-ink)';
+      } else {
+        npdNote.textContent = 'Pritaikytinas metinis NPD (pagal GMP ' + formatLtEur(calc.gmpForNpd) + '): ' + formatLtEur(calc.annualNpd) + '.';
+        npdNote.style.color = 'var(--ink-muted)';
       }
     }
 
@@ -468,20 +677,39 @@
         });
       });
 
-      var npdNote = $('b-npd-status-note');
-      if (calc.npdRecalcDiff > 0) {
-        npdNote.textContent = 'Pritaikytinas metinis NPD: ' + formatLtEur(calc.annualNpd) +
-          ' (susidarė ' + formatLtEur(calc.npdRecalcDiff) + ' NPD perskaičiavimo skirtumas).';
-        npdNote.style.color = 'var(--warn-ink)';
+      renderGroupBNpdNote(calc);
+    }
+
+    function renderValidationBanner(validation) {
+      var banner = $('review-validation-banner');
+      var nextBtn = $('btn-step-next');
+
+      banner.className = 'vmi-alert';
+      if (!validation.isValid) {
+        banner.classList.add('is-warn');
+        banner.innerHTML = '<strong>Deklaracijoje rasta klaidų (pateikti negalima):</strong><ul class="vmi-val-list">' +
+          validation.errors.map(function (e) { return '<li>' + escapeHtml(e) + '</li>'; }).join('') +
+          (validation.warnings.length
+            ? validation.warnings.map(function (w) { return '<li><em>Įspėjimas:</em> ' + escapeHtml(w) + '</li>'; }).join('')
+            : '') +
+          '</ul>';
+        if (state.currentStep === 'perziura') nextBtn.disabled = true;
+      } else if (validation.warnings.length > 0) {
+        banner.classList.add('is-amber');
+        banner.innerHTML = '<strong>Deklaracija suformuota · Atkreipkite dėmesį:</strong><ul class="vmi-val-list">' +
+          validation.warnings.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') +
+          '</ul>';
+        if (state.currentStep === 'perziura') nextBtn.disabled = false;
       } else {
-        npdNote.textContent = 'Pritaikytinas metinis NPD: ' + formatLtEur(calc.annualNpd) + '.';
-        npdNote.style.color = 'var(--ink-muted)';
+        banner.classList.add('is-success');
+        banner.textContent = 'Deklaracija suformuota sėkmingai · Loginių klaidų nerasta ✓';
+        if (state.currentStep === 'perziura') nextBtn.disabled = false;
       }
     }
 
     function renderSummaryAndOutcomes(calc) {
-      var maskedCode = state.groupA.personalCode.slice(0, 7) + '****';
-      $('header-taxpayer-badge').textContent = state.groupA.fullName + ' · a. k. ' + maskedCode;
+      var maskedCode = (state.groupA.personalCode || '00000000000').slice(0, 7) + '****';
+      $('header-taxpayer-badge').textContent = (state.groupA.fullName || 'Mokesčių mokėtojas') + ' · a. k. ' + maskedCode;
 
       // Sidebar balance
       var sideCap = $('sidebar-balance-caption');
@@ -498,13 +726,28 @@
         sideVal.textContent = '0,00 €';
       }
 
-      // C group hint
-      if (state.groupC.hasIv === 'taip') {
-        $('c-iv-calc-hint').textContent = 'Apmokestinamasis pelnas: ' + formatLtEur(calc.ivProfit) +
-          ' · Orientacinis GPM (5 %): ' + formatLtEur(calc.ivGpmDue);
+      // Live section hints
+      var ivRatePct = calc.ivProfit > 0 ? ((calc.ivGpmDue / calc.ivProfit) * 100).toFixed(1).replace('.', ',') : '5,0';
+      $('c-iv-calc-hint').textContent = 'Apmokestinamasis pelnas: ' + formatLtEur(calc.ivProfit) +
+        ' · IV GPM (' + ivRatePct + ' %): ' + formatLtEur(calc.ivGpmDue);
+
+      if (calc.vlGpmDue > 0) {
+        $('c-vl-calc-hint').textContent = 'Viršyta 45 000 € riba! Papildomas GPM nuo viršijančios dalies: ' + formatLtEur(calc.vlGpmDue);
+      } else {
+        $('c-vl-calc-hint').textContent = 'Iki 45 000 € fiksuotas mokestis jau sumokėtas iš anksto; viršijanti dalis apmokestinama kaip IV (su 30 % atskaitymais).';
       }
 
-      // Review step
+      $('d-calc-hint').textContent = 'D Grupės skaičiuojamas GPM (15 %): ' + formatLtEur(calc.groupDGpmDue);
+      $('e-calc-hint').textContent = 'E Grupės apskaičiuotas GPM (15 %): ' + formatLtEur(calc.groupEGpmDue);
+      $('f-calc-hint').textContent = 'F Grupės apskaičiuotas GPM (15 %): ' + formatLtEur(calc.groupFGpmDue);
+      $('g-calc-hint').textContent = calc.isResident
+        ? ('Pritaikyta lengvata: ' + formatLtEur(calc.claimedLengvata) + ' · Sumažina metinį GPM: ' + formatLtEur(calc.lengvataTaxSaved))
+        : 'Nenuolatiniam gyventojui lengvatos netaikomos (0,00 €).';
+
+      // Validation & Review step
+      var validation = validateDeclaration(state, calc);
+      renderValidationBanner(validation);
+
       var revBox = $('review-outcome-box');
       var revLabel = $('review-outcome-label');
       var revVal = $('review-outcome-val');
@@ -514,13 +757,15 @@
       if (calc.status === 'refund') {
         revLabel.textContent = 'Grąžintina pajamų mokesčio suma (permoka)';
         revVal.textContent = formatLtEur(calc.balance, { showSign: true });
-        revNote.textContent = calc.lengvataRefundSaved > 0
-          ? 'Pritaikyta GPM lengvata (' + formatLtEur(calc.claimedLengvata) + ') sugrąžina ' + formatLtEur(calc.lengvataRefundSaved) + ' į sąskaitą ' + state.groupA.iban + '.'
+        revNote.textContent = calc.lengvataTaxSaved > 0
+          ? 'Pritaikyta GPM lengvata (' + formatLtEur(calc.claimedLengvata) + ') sumažino metinį GPM ' + formatLtEur(calc.lengvataTaxSaved) + ' suma; galutinė permoka bus pervesta į ' + state.groupA.iban + '.'
           : 'Permoka bus pervesta į sąskaitą ' + state.groupA.iban + '.';
       } else if (calc.status === 'due') {
         revLabel.textContent = 'Mokėtina pajamų mokesčio suma (nepriemoka)';
         revVal.textContent = formatLtEur(Math.abs(calc.balance));
-        revNote.textContent = 'Sumokėti reikia iki 2026-05-04 (įmokos kodas 1441).';
+        revNote.textContent = calc.lengvataTaxSaved > 0
+          ? 'Pritaikyta lengvata sumažino metinį GPM ' + formatLtEur(calc.lengvataTaxSaved) + ' suma. Likusi mokėtina suma iki 2026-05-04 (kodas 1441).'
+          : 'Sumokėti reikia iki 2026-05-04 (įmokos kodas 1441).';
       } else {
         revLabel.textContent = 'Deklaracijos rezultatas';
         revVal.textContent = '0,00 €';
@@ -530,10 +775,13 @@
       var rowsEl = $('review-summary-rows');
       rowsEl.innerHTML = '';
       var summaryItems = [
-        ['Bendros metinės pajamos', 'B–F', formatLtEur(calc.totalIncome)],
-        ['Metinis neapmokestinamasis pajamų dydis (NPD)', 'B', formatLtEur(calc.annualNpd)],
-        ['Individualios veiklos pelnas (pajamos − išlaidos)', 'C', formatLtEur(calc.ivProfit)],
-        ['Pritaikytos pajamų mokestį mažinančios išlaidos (lengvatos)', 'G', formatLtEur(calc.claimedLengvata)],
+        ['Visos deklaruotos metinės įplaukos (pajamos)', 'B–F', formatLtEur(calc.totalGrossRevenue)],
+        ['Metinis neapmokestinamasis pajamų dydis (MNPD)', 'B', formatLtEur(calc.annualNpd)],
+        ['Darbo pajamų GPM (20 % / 32 %)', 'B', formatLtEur(calc.workGpmDue)],
+        ['Sodros išmokų GPM (15 %)', 'B', formatLtEur(calc.sodraGpmDue)],
+        ['Individualios veiklos / VL GPM (5–15 %)', 'C', formatLtEur(calc.groupCGpmDue)],
+        ['Turto, investicijų ir kitų pajamų GPM (15 %)', 'D–F', formatLtEur(round2(calc.groupDGpmDue + calc.groupEGpmDue + calc.groupFGpmDue))],
+        ['Pritaikytos lengvatos (sutaupytas GPM: ' + formatLtEur(calc.lengvataTaxSaved) + ')', 'G', formatLtEur(calc.claimedLengvata)],
         ['Per metus jau išskaičiuotas GPM', 'B / E / F', formatLtEur(calc.totalGpmWithheld)],
         ['Visas apskaičiuotas metinis GPM', 'GPM311', formatLtEur(calc.totalGpmDue)]
       ];
@@ -579,7 +827,8 @@
       var nextBtn = $('btn-step-next');
       var footerNav = $('wizard-footer-nav');
 
-      if (state.currentStep === 'pateikta') {
+      // Hide footer on Step 0 (#pradzia has its own 2 method cards) and Step 9 (#pateikta)
+      if (state.currentStep === 'pradzia' || state.currentStep === 'pateikta') {
         footerNav.style.display = 'none';
         return;
       }
@@ -588,8 +837,11 @@
 
       if (state.currentStep === 'perziura') {
         nextBtn.textContent = 'Pateikti deklaraciją ✓';
+        var calc = calculateDeclaration(state);
+        nextBtn.disabled = !validateDeclaration(state, calc).isValid;
       } else {
         nextBtn.textContent = 'Tęsti →';
+        nextBtn.disabled = false;
       }
     }
 
@@ -644,9 +896,19 @@
       var o = opts || {};
       var calc = calculateDeclaration(state);
       renderPazymaTable();
-      if (!o.skipBTable) renderGroupBTable(calc);
+      if (!o.skipBTable) {
+        renderGroupBTable(calc);
+      } else {
+        renderGroupBNpdNote(calc);
+      }
       renderSummaryAndOutcomes(calc);
       emitStateEvent();
+    }
+
+    function resetReviewAndModals() {
+      $('review-confirm-check').checked = false;
+      $('review-confirm-error').style.display = 'none';
+      $('viisp-modal').classList.remove('is-open');
     }
 
     function bindEvents() {
@@ -654,9 +916,36 @@
       $('demo-profile-select').addEventListener('change', function (e) {
         state = createProfileState(e.target.value);
         completedSteps = { pradzia: true };
+        resetReviewAndModals();
         syncFormInputsFromState();
         recalculateAndRender();
         goToStep('pradzia');
+      });
+
+      // Draft restore & discard
+      $('btn-restore-draft').addEventListener('click', function () {
+        try {
+          var raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.groupA && parsed.groupB) {
+              var fresh = createProfileState(parsed.profileId || 'refund');
+              state = Object.assign({}, fresh, parsed);
+              state.groupE = Object.assign({}, fresh.groupE, parsed.groupE || {});
+              $('demo-profile-select').value = state.profileId || 'refund';
+              resetReviewAndModals();
+              syncFormInputsFromState();
+              recalculateAndRender();
+              $('draft-restore-banner').style.display = 'none';
+              goToStep(state.currentStep && state.currentStep !== 'pateikta' ? state.currentStep : 'grupe-a');
+            }
+          }
+        } catch (_e) {}
+      });
+
+      $('btn-discard-draft').addEventListener('click', function () {
+        try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (_e) {}
+        $('draft-restore-banner').style.display = 'none';
       });
 
       // Start step actions
@@ -692,7 +981,11 @@
       $('a-phone').addEventListener('input', function (e) { state.groupA.phone = e.target.value; });
       $('a-iban').addEventListener('input', function (e) { state.groupA.iban = e.target.value; recalculateAndRender(); });
       document.querySelectorAll('input[name="a-resident"]').forEach(function (r) {
-        r.addEventListener('change', function () { state.groupA.resident = r.value; });
+        r.addEventListener('change', function () {
+          state.groupA.resident = r.value;
+          $('a-nonresident-warn').style.display = r.value === 'ne' ? 'block' : 'none';
+          recalculateAndRender();
+        });
       });
       $('a-married').addEventListener('change', function (e) { state.groupA.married = e.target.value; });
       $('a-disability').addEventListener('change', function (e) {
@@ -770,9 +1063,13 @@
         r.addEventListener('change', function () {
           state.groupC.hasVl = r.value;
           $('c-vl-panel').classList.toggle('is-open', r.value === 'taip');
+          recalculateAndRender();
         });
       });
-      $('c-vl-revenue').addEventListener('input', function (e) { state.groupC.vlRevenue = nonNeg(e.target.value); });
+      $('c-vl-revenue').addEventListener('input', function (e) {
+        state.groupC.vlRevenue = nonNeg(e.target.value);
+        recalculateAndRender();
+      });
 
       // Group D
       document.querySelectorAll('input[name="d-has-nt"]').forEach(function (r) {
@@ -814,6 +1111,7 @@
         });
       });
       $('e-interest').addEventListener('input', function (e) { state.groupE.interest = nonNeg(e.target.value); recalculateAndRender(); });
+      $('e-p2p-interest').addEventListener('input', function (e) { state.groupE.p2pInterest = nonNeg(e.target.value); recalculateAndRender(); });
 
       document.querySelectorAll('input[name="e-has-fin"]').forEach(function (r) {
         r.addEventListener('change', function () {
@@ -892,7 +1190,9 @@
 
       $('btn-step-next').addEventListener('click', function () {
         if (state.currentStep === 'perziura') {
-          if (!$('review-confirm-check').checked) {
+          var calc = calculateDeclaration(state);
+          var val = validateDeclaration(state, calc);
+          if (!val.isValid || !$('review-confirm-check').checked) {
             $('review-confirm-error').style.display = 'block';
             return;
           }
@@ -900,6 +1200,8 @@
           state.submitted = true;
           state.submittedDocId = 'EDS-2026-' + String(Math.floor(100000 + Math.random() * 899999));
           state.submittedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (_e) {}
+          $('draft-restore-banner').style.display = 'none';
           recalculateAndRender();
           goToStep('pateikta');
           return;
@@ -913,7 +1215,7 @@
 
       $('btn-save-draft').addEventListener('click', function () {
         try {
-          localStorage.setItem('vmi_mock_draft_v1', JSON.stringify(state));
+          localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(state));
         } catch (_e) {}
         var btn = $('btn-save-draft');
         btn.textContent = 'Juodraštis išsaugotas ✓';
@@ -950,6 +1252,12 @@
       bindEvents();
       recalculateAndRender();
 
+      try {
+        if (localStorage.getItem(DRAFT_STORAGE_KEY)) {
+          $('draft-restore-banner').style.display = 'flex';
+        }
+      } catch (_e) {}
+
       var initialHash = (window.location.hash || '').replace('#', '');
       if (initialHash && STEPS.some(function (s) { return s.id === initialHash && s.id !== 'pateikta'; })) {
         goToStep(initialHash);
@@ -970,7 +1278,10 @@
     TAX_CONSTANTS: TAX_CONSTANTS,
     createProfileState: createProfileState,
     calculateAnnualNpd: calculateAnnualNpd,
+    calculateWorkGpm: calculateWorkGpm,
+    calculateIvGpm: calculateIvGpm,
     calculateDeclaration: calculateDeclaration,
+    validateDeclaration: validateDeclaration,
     formatLtEur: formatLtEur
   };
 
