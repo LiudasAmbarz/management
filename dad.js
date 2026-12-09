@@ -15,7 +15,7 @@
     },
     set(obj) { try { for (const k in obj) localStorage.setItem(KEY + k, JSON.stringify(obj[k])); } catch (_) {} },
   };
-  const DEFAULTS = { lang: 'lt', belt: 3, log: [], snoozeUntil: 0, sound: true };
+  const DEFAULTS = { lang: 'en', belt: 3, log: [], snoozeUntil: 0, sound: true };
   let S = store.get(DEFAULTS);
 
   // ---------- helpers ----------
