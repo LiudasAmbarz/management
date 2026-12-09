@@ -1,702 +1,803 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="lt">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Money Dad (Tėtis Finance) — Lithuanian VMI Tax, Payslip & First-Flat Guide</title>
-  <meta name="description" content="Money Dad is a friendly Chrome extension and interactive Lithuanian money sandbox helping young people master VMI GPM311 taxes, first payslips, BNPL credit traps, and renting their first flat.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="shared/dad-widget.css">
+  <title>EDS · Pajamų mokesčio deklaracijos (GPM311) pildymas vedliu — VMI</title>
+  <meta name="description" content="Valstybinė mokesčių inspekcija (EDS) — mokomasis GPM311 metinės pajamų mokesčio deklaracijos pildymo vedlio simuliatorius.">
+  <link rel="stylesheet" href="vmi.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="brand">
-        <img src="assets/dad-avatar.png" alt="Money Dad avatar" class="brand-avatar">
+<body data-vmi-step="pradzia" data-vmi-group="0">
+  <!-- Official VMI Institutional Header -->
+  <header class="vmi-top-header">
+    <div class="vmi-container vmi-top-inner">
+      <div class="vmi-brand">
+        <svg class="vmi-logo-svg" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="2" y="2" width="44" height="44" rx="6" fill="#007A5E" />
+          <path d="M11 16L17.5 32L24 16" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M27 32V16L32 25L37 16V32" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         <div>
-          <h1 class="brand-title">Money Dad · Tėtis Finance</h1>
-          <p class="brand-sub">F4 Hackathon Prototype · VMI GPM311, First Payslip &amp; First Flat Companion</p>
+          <h1 class="vmi-org-name">Valstybinė mokesčių inspekcija</h1>
+          <p class="vmi-org-sub">Elektroninio deklaravimo sistema (EDS) · deklaravimas.vmi.lt (mokomoji aplinka)</p>
         </div>
       </div>
 
-      <div class="segment-control" role="group" aria-label="Customer segment payer switcher">
-        <span class="segment-label">Who Pays?</span>
-        <button type="button" class="seg-btn is-active" id="seg-btn-student" data-segment="student">Student Free</button>
-        <button type="button" class="seg-btn" id="seg-btn-university" data-segment="university">University</button>
-        <button type="button" class="seg-btn" id="seg-btn-employer" data-segment="employer">Employer HR</button>
+      <div class="vmi-top-links">
+        <span class="vmi-badge-sandbox">Simuliacinis EDS vedlys (be Smart-ID)</span>
+        <span>D.U.K.</span>
+        <span>Pagalba</span>
       </div>
     </div>
   </header>
 
-  <div class="sponsor-strip">
-    <div class="container sponsor-strip-inner">
-      <div>
-        <span class="sponsor-badge" id="sponsor-banner-payer">Free Student Edition:</span>
-        <span id="sponsor-banner-copy">€0/mo for young earners — live practice sandbox + Chrome extension overlay for VMI.</span>
+  <!-- Wizard Sub-header -->
+  <div class="vmi-subbar">
+    <div class="vmi-container vmi-subbar-inner">
+      <p class="vmi-wizard-heading">Pajamų mokesčio deklaracijos (GPM311) pildymo vedlys · už 2025 m.</p>
+      <div class="vmi-user-bar">
+        <span class="vmi-user-pill" id="header-taxpayer-badge">Jonas Jonaitis · a. k. 3990512****</span>
+        <div class="vmi-profile-wrap">
+          <label for="demo-profile-select">Testavimo profilis:</label>
+          <select id="demo-profile-select" class="vmi-profile-select">
+            <option value="refund">Studentas + studijų lengvata (Grąžintina permoka)</option>
+            <option value="due">Pakeistas darbas / NPD perskaičiavimas (Mokėtina suma)</option>
+            <option value="iv">Darbo pajamos + Individuali veikla (30 % išlaidos)</option>
+          </select>
+        </div>
       </div>
-      <div class="mono" id="sponsor-banner-metric">Avg. annual user value: €185</div>
     </div>
   </div>
 
-  <nav class="nav-bar" aria-label="Money Dad scenarios">
-    <div class="container nav-tabs">
-      <button type="button" class="nav-tab is-active" id="nav-tab-vmi" data-tab="vmi">
-        1. VMI Taxes (GPM311) <span class="tab-pill">Hero</span>
-      </button>
-      <button type="button" class="nav-tab" id="nav-tab-payslip" data-tab="payslip">
-        2. First Payslip Decoder
-      </button>
-      <button type="button" class="nav-tab" id="nav-tab-bnpl" data-tab="bnpl">
-        3. BNPL &amp; First Flat Check
-      </button>
-      <button type="button" class="nav-tab" id="nav-tab-course" data-tab="course">
-        4. Course Model Live <span class="tab-pill" id="rogers-nav-pill">1/5 Rogers</span>
-      </button>
-    </div>
-  </nav>
-
-  <main class="container main-wrap">
-    <!-- TAB 1: VMI EDS GPM311 SANDBOX -->
-    <section class="tab-panel is-active" id="panel-vmi" aria-labelledby="nav-tab-vmi">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">VMI EDS Practice Sandbox (Form GPM311)</h2>
-          <p class="section-desc">
-            Practice Lithuania's annual income declaration safely before logging into Smart-ID. Watch Money Dad spot mid-year NPD traps and claim student tuition refunds.
-          </p>
-        </div>
-        <button type="button" class="btn btn-accent" id="btn-open-dad-vmi">Ask Dad About This Form</button>
+  <!-- Main Workspace -->
+  <main class="vmi-container vmi-workspace">
+    <!-- Left Stepper -->
+    <aside class="vmi-sidebar" aria-label="Vedlio grupės">
+      <h2 class="vmi-sidebar-title">Vedlio žingsniai</h2>
+      <ol class="vmi-step-list" id="vmi-stepper"></ol>
+      <div class="vmi-sidebar-summary">
+        <div class="vmi-summary-caption" id="sidebar-balance-caption">Preliminari grąžintina suma</div>
+        <div class="vmi-summary-figure mono" id="sidebar-balance-value">+320,00 €</div>
       </div>
+    </aside>
 
-      <div class="sandbox-banner">
-        <div class="sandbox-banner-text">
-          <strong>Safe Practice Mode (No Smart-ID Required):</strong> Simulates <code>deklaravimas.vmi.lt</code> 2026 rules. Install the Chrome extension in <code>extension/</code> to bring this exact Dad onto real VMI pages.
-        </div>
-        <span class="tag tag-amber">Deadline: May 4</span>
-      </div>
-
-      <div class="preset-row">
-        <span class="preset-label">Try a student persona:</span>
-        <button type="button" class="chip-btn is-active" id="persona-refund" data-persona="refund">First Job + Uni Tuition (€1,600)</button>
-        <button type="button" class="chip-btn" id="persona-trap" data-persona="trap">Switched Jobs NPD Trap</button>
-        <button type="button" class="chip-btn" id="persona-gig" data-persona="gig">Student + Wolt / Side Gig</button>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">EDS GPM311 Declaration Inputs</h3>
-            <span class="tag">2026 Rules</span>
+    <!-- Main Step Panel -->
+    <section class="vmi-main-card" aria-live="polite">
+      <!-- STEP 0: PRADŽIA IR PAŽYMOS KORTELĖ -->
+      <div class="vmi-step-pane is-active" id="step-pradzia" data-step="pradzia">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">2025 m. pajamų deklaravimas vedliu</h2>
+            <p class="vmi-pane-subtitle">Pasirinkite deklaracijos pildymo būdą ir peržiūrėkite trečiųjų asmenų pateiktus duomenis.</p>
           </div>
-
-          <div class="form-stack">
-            <div class="field" data-dad-field="annualGross">
-              <div class="field-top">
-                <label for="vmi-annual-gross">Annual Employment Gross Income (Bruto)</label>
-                <span class="field-code">GPM311 · Pajamos</span>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="vmi-annual-gross" class="input-control" min="0" step="100" value="18000">
-              </div>
-              <p class="field-help">Total Bruto salary reported by your employer(s) across the year (€1,500/mo = €18,000).</p>
-            </div>
-
-            <div class="field" data-dad-field="switchedJobsNpdTrap">
-              <label class="toggle-row" for="vmi-npd-trap">
-                <div>
-                  <strong>Switched jobs / overlap / big mid-year raise (NPD Trap)</strong>
-                  <p class="field-help">Simulates two employers or mid-year raise applying €950 too much monthly tax-free NPD.</p>
-                </div>
-                <input type="checkbox" id="vmi-npd-trap">
-              </label>
-            </div>
-
-            <div class="field" data-dad-field="tuitionPaid">
-              <div class="field-top">
-                <label for="vmi-tuition">Paid University / Vocational Tuition (Lengvata)</label>
-                <span class="field-code">GPMĮ 21 str.</span>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="vmi-tuition" class="input-control" min="0" step="50" value="1600">
-              </div>
-              <p class="field-help">Formal higher-ed/vocational tuition paid by you (returns 20% GPM, capped within 25% of taxable income).</p>
-            </div>
-
-            <div class="field" data-dad-field="pensionIIIPaid">
-              <div class="field-top">
-                <label for="vmi-pension3">III-Pillar Voluntary Pension Contributions</label>
-                <span class="field-code">Max €1,500 relief</span>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="vmi-pension3" class="input-control" min="0" step="50" value="0">
-              </div>
-              <p class="field-help">Eligible legacy III-pillar contributions (capped at €1,500/yr combined under 25% limit).</p>
-            </div>
-
-            <div class="field" data-dad-field="sideGigRevenue">
-              <div class="field-top">
-                <label for="vmi-side-gig">Side Gig / Individuali Veikla Revenue</label>
-                <span class="field-code">30% assumed expenses</span>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="vmi-side-gig" class="input-control" min="0" step="100" value="0">
-              </div>
-              <p class="field-help">Wolt, tutoring, or freelance revenue. Automatically deducts 30% expenses before simplified 5% GPM estimate.</p>
-            </div>
-          </div>
+          <span class="vmi-form-code-pill mono">Forma GPM311</span>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Live GPM311 Outcome</h3>
-            <span class="tag tag-sage" id="vmi-status-tag">Refund Expected</span>
-          </div>
-
-          <div class="result-hero" id="vmi-result-hero">
-            <div class="result-k" id="vmi-result-label">Estimated VMI Tax Refund (Grąžintina)</div>
-            <div class="result-v mono" id="vmi-result-amount">+€320.00</div>
-            <p class="result-note" id="vmi-result-note">
-              Your €1,600.00 tuition relief saves €320.00 in 20% GPM!
-            </p>
-          </div>
-
-          <div class="ledger">
-            <div class="ledger-row">
-              <span class="ledger-label">Eligible Annual NPD<span class="ledger-sub">2026 formula: €8,964 − 0.49×(gross − €13,836)</span></span>
-              <span class="mono" id="vmi-out-npd">€6,923.64</span>
-            </div>
-            <div class="ledger-row">
-              <span class="ledger-label">GPM Already Withheld by Employer(s)<span class="ledger-sub">20% withheld across payslips</span></span>
-              <span class="mono" id="vmi-out-withheld">€2,215.27</span>
-            </div>
-            <div class="ledger-row">
-              <span class="ledger-label">Tax Relief Claimed (Lengvatos)<span class="ledger-sub">Tuition + capped III-pillar</span></span>
-              <span class="mono" id="vmi-out-deductions">€1,600.00</span>
-            </div>
-            <div class="ledger-row">
-              <span class="ledger-label">NPD Over-Application Clawback<span class="ledger-sub">Extra GPM due if two jobs overlapped</span></span>
-              <span class="mono" id="vmi-out-npd-trap">€0.00</span>
-            </div>
-            <div class="ledger-row">
-              <span class="ledger-label">Side Gig GPM (30% expense rule)<span class="ledger-sub">Educational 5% effective estimate</span></span>
-              <span class="mono" id="vmi-out-gig-gpm">€0.00</span>
-            </div>
-            <div class="ledger-row is-total">
-              <span class="ledger-label">Final Annual GPM Due</span>
-              <span class="mono" id="vmi-out-due">€1,895.27</span>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-            <button type="button" class="btn btn-primary" style="flex:1" id="btn-submit-practice-vmi">Submit Practice GPM311 ✓</button>
-            <button type="button" class="btn" id="btn-vmi-joke">Dad Joke Break</button>
-          </div>
-
-          <div class="submission-toast" id="vmi-submit-toast">
-            <strong>Practice GPM311 Submitted!</strong> Money Dad verified your NPD and relief entries.
-            Ready to test with a classmate? <button type="button" class="chip-btn" style="margin-left:6px;padding:4px 10px" id="btn-jump-user-test">Log 30s User Feedback →</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: FIRST PAYSLIP DECODER -->
-    <section class="tab-panel" id="panel-payslip" aria-labelledby="nav-tab-payslip">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">First Payslip &amp; Job Offer Decoder</h2>
-          <p class="section-desc">
-            Decode where every euro of a Lithuanian Bruto offer goes under 2026 rates—click any deduction line to ask Money Dad what you actually get back for it.
-          </p>
-        </div>
-        <button type="button" class="btn btn-accent" id="btn-open-dad-payslip">Ask Dad About My Payslip</button>
-      </div>
-
-      <div class="preset-row">
-        <span class="preset-label">Quick salary presets:</span>
-        <button type="button" class="chip-btn" data-pay-preset="1153">€1,153 (2026 MMA)</button>
-        <button type="button" class="chip-btn is-active" data-pay-preset="1500">€1,500 (Junior Offer)</button>
-        <button type="button" class="chip-btn" data-pay-preset="2100">€2,100 (Specialist)</button>
-        <button type="button" class="chip-btn" data-pay-preset="2800">€2,800 (Zero NPD)</button>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Salary Inputs</h3>
-            <span class="tag">2026 Lithuania Payroll</span>
-          </div>
-
-          <div class="form-stack">
-            <div class="field" data-dad-field="grossMonthly">
-              <div class="field-top">
-                <label for="pay-gross">Monthly Gross Salary (Bruto)</label>
-                <span class="field-code">MMA 2026 = €1,153</span>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="pay-gross" class="input-control" min="0" step="50" value="1500">
-              </div>
-              <p class="field-help">Job listings in Lithuania always advertise Bruto before taxes.</p>
-            </div>
-
-            <div class="field" data-dad-field="applyNpd">
-              <label class="toggle-row" for="pay-apply-npd">
-                <div>
-                  <strong>Apply monthly NPD (Neapmokestinamasis pajamų dydis)</strong>
-                  <p class="field-help">Check ONLY at your single main employer. Uncheck for a 2nd job to dodge spring VMI bills!</p>
-                </div>
-                <input type="checkbox" id="pay-apply-npd" checked>
-              </label>
-            </div>
-
-            <div class="field" data-dad-field="pensionII">
-              <label class="toggle-row" for="pay-pension2">
-                <div>
-                  <strong>II-Pillar Pension Accumulation (+3% employee)</strong>
-                  <p class="field-help">Extra 3% of Bruto goes to your private pension fund (plus state incentive top-up).</p>
-                </div>
-                <input type="checkbox" id="pay-pension2">
-              </label>
-            </div>
-          </div>
-
-          <div class="mini-grid">
-            <div class="mini-box">
-              <span class="mini-k">Annual Neto Take-Home</span>
-              <span class="mini-v" id="pay-annual-net">€12,274.68</span>
-            </div>
-            <div class="mini-box">
-              <span class="mini-k">Total Employer Cost (+1.77% Sodra)</span>
-              <span class="mini-v" id="pay-employer-cost">€1,526.55</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Where Every Euro Goes</h3>
-            <span class="tag tag-sage" id="pay-effective-tag">Neto 68.2%</span>
-          </div>
-
-          <div class="result-hero">
-            <div class="result-k">Monthly Take-Home in Your Bank (Neto)</div>
-            <div class="result-v mono" id="pay-out-net">€1,022.89</div>
-            <p class="result-note" id="pay-npd-note">
-              Your €576.97 NPD shield protected €115.39 from 20% income tax this month.
-            </p>
-          </div>
-
-          <div class="stacked-bar" aria-label="Payslip breakdown bar">
-            <div class="bar-net" id="bar-net" style="width:68.2%"></div>
-            <div class="bar-gpm" id="bar-gpm" style="width:12.3%"></div>
-            <div class="bar-psd" id="bar-psd" style="width:7.0%"></div>
-            <div class="bar-vsd" id="bar-vsd" style="width:12.5%"></div>
-            <div class="bar-pen" id="bar-pen" style="width:0%"></div>
-          </div>
-          <div class="bar-legend">
-            <span><span class="legend-dot bar-net"></span>Neto</span>
-            <span><span class="legend-dot bar-gpm"></span>20% GPM</span>
-            <span><span class="legend-dot bar-psd"></span>6.98% PSD</span>
-            <span><span class="legend-dot bar-vsd"></span>12.52% VSD</span>
-            <span><span class="legend-dot bar-pen"></span>3% II-Pillar</span>
-          </div>
-
-          <div class="ledger" data-dad-field="sodraBreakdown">
-            <div class="ledger-row is-clickable" data-explain="Explain how 2026 NPD formula works">
-              <span class="ledger-label">Monthly NPD Shield (Tax-Free)<span class="ledger-sub">Click row to ask Dad</span></span>
-              <span class="mono" id="pay-out-npd">€576.97</span>
-            </div>
-            <div class="ledger-row is-clickable" data-explain="Explain my current payslip numbers">
-              <span class="ledger-label">Income Tax — GPM (20% above NPD)<span class="ledger-sub">Funds schools, roads, and city budgets</span></span>
-              <span class="mono" id="pay-out-gpm">-€184.61</span>
-            </div>
-            <div class="ledger-row is-clickable" data-explain="What do Sodra PSD and VSD cover?">
-              <span class="ledger-label">Sodra Health Insurance — PSD (6.98%)<span class="ledger-sub">Covers public clinics &amp; hospitals</span></span>
-              <span class="mono" id="pay-out-psd">-€104.70</span>
-            </div>
-            <div class="ledger-row is-clickable" data-explain="What do Sodra PSD and VSD cover?">
-              <span class="ledger-label">Sodra Social Insurance — VSD (12.52%)<span class="ledger-sub">Pension, sick leave &amp; unemployment</span></span>
-              <span class="mono" id="pay-out-vsd">-€187.80</span>
-            </div>
-            <div class="ledger-row is-clickable" data-explain="Should I opt out of 2nd pillar 3%?">
-              <span class="ledger-label">II-Pillar Pension (3% optional)<span class="ledger-sub">Invested retirement fund</span></span>
-              <span class="mono" id="pay-out-pension">€0.00</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: BNPL & FIRST FLAT CHECK -->
-    <section class="tab-panel" id="panel-bnpl" aria-labelledby="nav-tab-bnpl">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">BNPL &amp; First Flat Reality Check</h2>
-          <p class="section-desc">
-            Unmask tempting "€29/month!" Buy Now Pay Later offers, compare against inflation &amp; compound interest, and stress-test your first apartment budget against your real Neto.
-          </p>
-        </div>
-        <button type="button" class="btn btn-accent" id="btn-open-dad-bnpl">Ask Dad Before Signing</button>
-      </div>
-
-      <div class="grid-equal">
-        <!-- BNPL Simulator -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">E-Shop BNPL Trap Detector</h3>
-            <span class="tag tag-warn" id="bnpl-verdict-tag">High Cost</span>
-          </div>
-
-          <div class="preset-row" style="margin-bottom:14px">
-            <button type="button" class="chip-btn is-active" data-bnpl-preset="couch">€499 Couch (€29×24 + €25 fee)</button>
-            <button type="button" class="chip-btn" data-bnpl-preset="laptop">€999 Laptop (€52×24 + €35 fee)</button>
-            <button type="button" class="chip-btn" data-bnpl-preset="zero">True 0% Promo (€499)</button>
-          </div>
-
-          <div class="form-stack">
-            <div class="field" data-dad-field="cashPrice">
-              <div class="field-top">
-                <label for="bnpl-cash">Cash Sticker Price Today</label>
-                <span class="field-code">Direct Pay</span>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="bnpl-cash" class="input-control" min="1" step="10" value="499">
-              </div>
-            </div>
-
-            <div class="grid-equal" style="gap:10px">
-              <div class="field" data-dad-field="monthlyPayment">
-                <div class="field-top"><label for="bnpl-monthly">Monthly Payment</label></div>
-                <div class="input-euro-wrap">
-                  <span class="input-euro-prefix">€</span>
-                  <input type="number" id="bnpl-monthly" class="input-control" min="1" step="1" value="29">
-                </div>
-              </div>
-              <div class="field">
-                <div class="field-top"><label for="bnpl-months">Months</label></div>
-                <input type="number" id="bnpl-months" class="input-control mono" min="1" max="72" value="24">
-              </div>
-            </div>
-
-            <div class="field">
-              <div class="field-top">
-                <label for="bnpl-fee">Contract / Admin Fee ("Sutarties mokestis")</label>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="bnpl-fee" class="input-control" min="0" step="5" value="25">
-              </div>
-            </div>
-          </div>
-
-          <div class="result-hero is-warn" id="bnpl-hero" style="margin-top:16px">
-            <div class="result-k">True Extra Cost Over Cash Price</div>
-            <div class="result-v mono" id="bnpl-extra">+€222.00 (+44.5%)</div>
-            <p class="result-note" id="bnpl-note">
-              Total repaid: €721.00 · Effective APR: ~41.1% · Equal to 34 kebabs!
-            </p>
-          </div>
-
-          <div class="mini-grid">
-            <div class="mini-box">
-              <span class="mini-k">If extra invested 10 yrs @ 7%</span>
-              <span class="mini-v" id="bnpl-invested">€436.71</span>
-            </div>
-            <div class="mini-box">
-              <span class="mini-k">3-Yr Cash Inflation Erosion (~3.5%)</span>
-              <span class="mini-v" id="bnpl-inflation">-€49.04</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- First Flat Checker -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">First Flat Budget &amp; Deposit</h3>
-            <span class="tag tag-warn" id="flat-verdict-tag">Too Tight</span>
-          </div>
-
-          <div class="form-stack">
-            <div class="field">
-              <div class="field-top">
-                <label for="flat-neto">Your Monthly Take-Home Neto (synced from Payslip)</label>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="flat-neto" class="input-control" min="100" step="50" value="1022.89">
-              </div>
-            </div>
-
-            <div class="field" data-dad-field="rent">
-              <div class="field-top">
-                <label for="flat-rent">Monthly Rent</label>
-                <span class="field-code">Target ≤ 35% w/ utils</span>
-              </div>
-              <div class="input-euro-wrap">
-                <span class="input-euro-prefix">€</span>
-                <input type="number" id="flat-rent" class="input-control" min="0" step="20" value="450">
-              </div>
-            </div>
-
-            <div class="grid-equal" style="gap:10px">
-              <div class="field">
-                <div class="field-top"><label for="flat-utils">Winter Utilities (Šildymas)</label></div>
-                <div class="input-euro-wrap">
-                  <span class="input-euro-prefix">€</span>
-                  <input type="number" id="flat-utils" class="input-control" min="0" step="10" value="140">
-                </div>
-              </div>
-              <div class="field" data-dad-field="depositMonths">
-                <div class="field-top"><label for="flat-deposit">Deposit Months</label></div>
-                <input type="number" id="flat-deposit" class="input-control mono" min="0" max="6" value="2">
-              </div>
-            </div>
-          </div>
-
-          <div class="result-hero is-warn" id="flat-hero" style="margin-top:16px">
-            <div class="result-k">Housing Share of Neto Pay</div>
-            <div class="result-v mono" id="flat-share">57.7%</div>
-            <p class="result-note" id="flat-note">
-              Dad's verdict: above 45% leaves barely anything after groceries. Consider a roommate around €358 total!
-            </p>
-          </div>
-
-          <div class="ledger">
-            <div class="ledger-row">
-              <span class="ledger-label">Upfront Move-In Cash Needed<span class="ledger-sub">1st month rent + security deposit</span></span>
-              <span class="mono" id="flat-movein">€1,350.00</span>
-            </div>
-            <div class="ledger-row">
-              <span class="ledger-label">Left After Rent &amp; Utilities</span>
-              <span class="mono" id="flat-left">€432.89</span>
-            </div>
-            <div class="ledger-row">
-              <span class="ledger-label">Recommended Max Housing (35%)</span>
-              <span class="mono" id="flat-rec-max">€358.01</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: COURSE MODEL LIVE -->
-    <section class="tab-panel" id="panel-course" aria-labelledby="nav-tab-course">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">Course Model Live — Built Into the App</h2>
-          <p class="section-desc">
-            Every F4 theoretical model runs dynamically inside Money Dad: Value Proposition Canvas, Customer Segments (Who Pays), Rogers' Adoption Factors, and Real User Testing.
-          </p>
-        </div>
-      </div>
-
-      <div class="course-stack">
-        <!-- 1. Value Proposition Canvas -->
-        <div class="card" data-dad-field="vpcPanel">
-          <div class="card-header">
-            <h3 class="card-title">1. Live Value Proposition Canvas</h3>
-            <span class="tag tag-sage" id="vpc-active-scenario-tag">Synced: VMI GPM311</span>
-          </div>
-
-          <div class="vpc-grid">
-            <div class="vpc-col">
-              <h4>Customer Profile (Young Earner / Student)</h4>
-              <strong>Job to Be Done</strong>
-              <p style="font-size:13.5px;margin:4px 0 10px 0" id="vpc-job"></p>
-              <strong>Key Pains</strong>
-              <ul class="vpc-list" id="vpc-pains"></ul>
-              <strong>Desired Gains</strong>
-              <ul class="vpc-list" id="vpc-gains"></ul>
-            </div>
-
-            <div class="vpc-col" style="background:#EFF6F2;border-color:#C7DBCE">
-              <h4>Value Map (Money Dad Chrome Extension + Sandbox)</h4>
-              <strong>Pain Relievers</strong>
-              <ul class="vpc-list" id="vpc-relievers"></ul>
-              <strong>Gain Creators</strong>
-              <ul class="vpc-list" id="vpc-creators"></ul>
-              <strong>Working Features</strong>
-              <ul class="vpc-list" id="vpc-features"></ul>
-            </div>
-          </div>
-
-          <div class="telemetry-strip">
-            <div class="mini-box">
-              <span class="mini-k">Live Euro Outcome</span>
-              <span class="mini-v" id="tel-euro">+€320.00</span>
-            </div>
-            <div class="mini-box">
-              <span class="mini-k">Guided Steps Used</span>
-              <span class="mini-v" id="tel-steps">1</span>
-            </div>
-            <div class="mini-box">
-              <span class="mini-k">Ask Dad AI Questions</span>
-              <span class="mini-v" id="tel-questions">0</span>
-            </div>
-            <div class="mini-box">
-              <span class="mini-k">Dad Jokes Heard</span>
-              <span class="mini-v" id="tel-jokes">0</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. Customer Segments: Who Pays? -->
-        <div class="card" data-dad-field="segmentSwitcher">
-          <div class="card-header">
-            <h3 class="card-title">2. Customer Segments — Who Pays?</h3>
-            <span class="tag">B2C Free · B2B2C Sponsored</span>
-          </div>
-
-          <div class="segment-cards">
-            <button type="button" class="segment-card is-active" data-course-seg="student">
-              <h4>Student Free (B2C)</h4>
-              <p>€0/yr — viral student entry on VMI day &amp; first paycheck.</p>
-            </button>
-            <button type="button" class="segment-card" data-course-seg="university">
-              <h4>University Career Center</h4>
-              <p>€2.50/student/yr — campus financial literacy &amp; tuition relief onboarding.</p>
-            </button>
-            <button type="button" class="segment-card" data-course-seg="employer">
-              <h4>Employer HR Onboarding</h4>
-              <p>€6.00/junior hire/yr — cuts payroll FAQ tickets &amp; boosts retention.</p>
-            </button>
-          </div>
-
-          <div class="grid-equal">
-            <div class="field">
-              <div class="field-top">
-                <label for="seg-volume-slider" id="seg-volume-label">Sponsored Users / Year</label>
-                <span class="mono" id="seg-volume-val">1</span>
-              </div>
-              <input type="range" id="seg-volume-slider" min="1" max="5000" step="10" value="1" style="width:100%;accent-color:var(--forest)">
-              <p class="field-help" id="seg-pitch-text"></p>
-            </div>
-
-            <div class="mini-grid" style="margin-top:0">
-              <div class="mini-box">
-                <span class="mini-k">Annual Sponsor Price</span>
-                <span class="mini-v" id="seg-annual-revenue">€0</span>
-              </div>
-              <div class="mini-box">
-                <span class="mini-k">Est. User Value Created</span>
-                <span class="mini-v" id="seg-total-value">€185</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. Rogers' Adoption Factors -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">3. Rogers' Adoption Factors — Live Session Tracker</h3>
-            <span class="tag tag-sage" id="rogers-summary-tag">1 / 5 Demonstrated Live</span>
-          </div>
-          <p class="section-desc" style="margin-bottom:14px">
-            Interact with the calculators, spotlight a field, ask Dad AI, or copy your badge—each Rogers habit-adoption factor flips to <strong>Demonstrated ✓</strong> in real time.
-          </p>
-          <div class="rogers-grid" id="rogers-grid"></div>
-        </div>
-
-        <!-- 4. Rapid Prototyping & Real User Testing -->
-        <div class="card" id="user-testing-section">
-          <div class="card-header">
-            <h3 class="card-title">4. Rapid Prototyping &amp; Real User Testing Log</h3>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn" id="btn-export-tests-json">Export JSON</button>
-              <button type="button" class="btn" id="btn-export-tests-csv">Export CSV</button>
-              <button type="button" class="btn" id="btn-clear-tests">Clear</button>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <form id="user-test-form" class="form-stack">
-              <div class="grid-equal" style="gap:10px">
-                <div class="field">
-                  <div class="field-top"><label for="test-name">Tester Name / Initials</label></div>
-                  <input type="text" id="test-name" class="input-control" placeholder="e.g. Mantas K." required>
-                </div>
-                <div class="field">
-                  <div class="field-top"><label for="test-role">Tester Segment</label></div>
-                  <select id="test-role" class="select-control">
-                    <option value="Student / First Jobber">Student / First Jobber</option>
-                    <option value="University Staff / Peer">University Staff / Peer</option>
-                    <option value="Employer / Mentor">Employer / Mentor</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="grid-equal" style="gap:10px">
-                <div class="field">
-                  <div class="field-top"><label for="test-clarity">Clarity Rating (1–5)</label></div>
-                  <select id="test-clarity" class="select-control">
-                    <option value="5">5 — Crystal clear</option>
-                    <option value="4" selected>4 — Easy to follow</option>
-                    <option value="3">3 — Okay</option>
-                    <option value="2">2 — Confusing</option>
-                    <option value="1">1 — Lost</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <div class="field-top"><label for="test-adopt">Would Use on Real VMI / Payday? (1–5)</label></div>
-                  <select id="test-adopt" class="select-control">
-                    <option value="5" selected>5 — Definitely yes</option>
-                    <option value="4">4 — Likely yes</option>
-                    <option value="3">3 — Maybe</option>
-                    <option value="2">2 — Unlikely</option>
-                    <option value="1">1 — No</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="field">
-                <div class="field-top"><label for="test-note">1-Sentence Real User Feedback / Improvement</label></div>
-                <textarea id="test-note" class="textarea-control" rows="2" placeholder="What confused them or what made them smile?" required></textarea>
-              </div>
-
-              <button type="submit" class="btn btn-primary">Record Real Test Result ✓</button>
-            </form>
-
+        <div class="vmi-pazyma-box">
+          <div class="vmi-pazyma-bar">
             <div>
-              <div class="mini-grid" style="margin-top:0;margin-bottom:12px">
-                <div class="mini-box">
-                  <span class="mini-k">Real Tests Logged</span>
-                  <span class="mini-v" id="test-count">0</span>
-                </div>
-                <div class="mini-box">
-                  <span class="mini-k">Avg Clarity / Adoption</span>
-                  <span class="mini-v" id="test-avgs">— / —</span>
-                </div>
-              </div>
+              <strong>Trečiųjų asmenų pateiktų duomenų pažyma</strong>
+              <div style="font-size:12px;color:var(--ink-muted)">Darbdavių, Sodros, aukštųjų mokyklų ir bankų perduoti 2025 m. duomenys</div>
+            </div>
+            <button type="button" class="vmi-btn" id="btn-toggle-pazyma" data-vmi-field="pazymaToggle">
+              Peržiūrėti 2025 metų pažymos kortelę
+            </button>
+          </div>
+          <div class="vmi-pazyma-body" id="pazyma-body">
+            <div class="vmi-table-wrap">
+              <table class="vmi-table">
+                <thead>
+                  <tr>
+                    <th>Šaltinis (trečiasis asmuo)</th>
+                    <th>Pajamų / išlaidų rūšis</th>
+                    <th>Kodas</th>
+                    <th class="vmi-num">Suma</th>
+                    <th class="vmi-num">Išskaičiuotas GPM</th>
+                  </tr>
+                </thead>
+                <tbody id="pazyma-rows"></tbody>
+              </table>
+            </div>
+            <p class="vmi-field-hint" style="margin:0">
+              Jei pažymoje matote tikslius ir visus duomenis bei neturite papildomų pajamų ar išlaidų, galite spausti „Peržiūrėti deklaraciją“.
+            </p>
+          </div>
+        </div>
 
-              <div class="test-log-list" id="test-log-list">
-                <div class="test-empty">
-                  No user tests logged yet. Have 3–5 classmates test the VMI sandbox &amp; Ask Dad before 12:40 and record their real scores here!
-                </div>
+        <div class="vmi-method-grid">
+          <div class="vmi-method-card">
+            <div>
+              <h3>1 būdas · Greitoji peržiūra</h3>
+              <p>Patikrinus 2025 m. pažymos kortelę ir neturint papildomų duomenų, deklaracija parengiama neatsakant į vedlio klausimus.</p>
+            </div>
+            <button type="button" class="vmi-btn" id="btn-quick-review" data-vmi-field="quickReviewBtn">
+              Peržiūrėti deklaraciją →
+            </button>
+          </div>
+
+          <div class="vmi-method-card is-recommended">
+            <div>
+              <h3>2 būdas · Pildymas vedliu (A–G grupės)</h3>
+              <p>Atsakykite į klausimus pagal grupes (A–G): patikrinkite darbo pajamas, NPD, individualią veiklą ir pridėkite studijų ar pensijų lengvatas.</p>
+            </div>
+            <button type="button" class="vmi-btn vmi-btn-primary" id="btn-start-wizard" data-vmi-field="startWizardBtn">
+              Pildyti deklaraciją vedliu →
+            </button>
+          </div>
+        </div>
+
+        <div class="vmi-alert">
+          <strong>Deklaravimo terminas:</strong> metinę pajamų mokesčio deklaraciją (GPM311) už 2025 m. būtina pateikti ir mokestį sumokėti iki <strong>2026-05-04</strong>.
+        </div>
+      </div>
+
+      <!-- STEP 1: A GRUPĖ -->
+      <div class="vmi-step-pane" id="step-grupe-a" data-step="grupe-a">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">A Grupė · Bendrieji duomenys</h2>
+            <p class="vmi-pane-subtitle">Patikrinkite asmens duomenis, rezidento statusą ir banko sąskaitą mokesčio permokai grąžinti.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311 · A dalis</span>
+        </div>
+
+        <div class="vmi-grid-2" style="margin-bottom:14px">
+          <div class="vmi-field">
+            <label for="a-name">Vardas, pavardė</label>
+            <input type="text" id="a-name" name="fullName" class="vmi-input" data-vmi-field="a-name" value="Jonas Jonaitis">
+          </div>
+          <div class="vmi-field">
+            <label for="a-code">Asmens kodas</label>
+            <input type="text" id="a-code" name="personalCode" class="vmi-input mono" data-vmi-field="a-code" value="39905120000">
+          </div>
+          <div class="vmi-field">
+            <label for="a-email">El. paštas pranešimams</label>
+            <input type="email" id="a-email" name="email" class="vmi-input" data-vmi-field="a-email" value="jonas.jonaitis@pavyzdys.lt">
+          </div>
+          <div class="vmi-field">
+            <label for="a-phone">Telefonas</label>
+            <input type="text" id="a-phone" name="phone" class="vmi-input mono" data-vmi-field="a-phone" value="+370 600 00000">
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Banko sąskaitos numeris permokai grąžinti (IBAN)</p>
+            <button type="button" class="vmi-help-btn" data-help-toggle="help-a-iban" aria-label="Paaiškinimas">?</button>
+          </div>
+          <div class="vmi-help-popover" id="help-a-iban">
+            Susidarius GPM permokai, VMI pinigus perves į šią Lietuvoje ar SEPA zonoje registruotą asmeninę banko sąskaitą.
+          </div>
+          <div class="vmi-field">
+            <label for="a-iban">Sąskaitos numeris (IBAN)</label>
+            <input type="text" id="a-iban" name="iban" class="vmi-input mono" data-vmi-field="a-iban" value="LT127300010123456789">
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. buvote nuolatinis Lietuvos gyventojas?</p>
+            <button type="button" class="vmi-help-btn" data-help-toggle="help-a-res" aria-label="Paaiškinimas">?</button>
+          </div>
+          <div class="vmi-help-popover" id="help-a-res">
+            Nuolatinis Lietuvos gyventojas deklaruoja visas per mokestinį laikotarpį Lietuvoje ir užsienyje gautas pajamas.
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="a-resident" value="taip" checked data-vmi-field="a-resident-yes"> Taip</label>
+            <label class="vmi-radio-pill"><input type="radio" name="a-resident" value="ne" data-vmi-field="a-resident-no"> Ne</label>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. buvote susituokęs (-usi) ir ar buvo nustatytas dalyvumo lygis (specialus NPD)?</p>
+          </div>
+          <div class="vmi-grid-2">
+            <div class="vmi-field">
+              <label for="a-married">Šeiminė padėtis</label>
+              <select id="a-married" name="married" class="vmi-select" data-vmi-field="a-married">
+                <option value="ne">Nesusituokęs (-usi)</option>
+                <option value="taip">Susituokęs (-usi)</option>
+              </select>
+            </div>
+            <div class="vmi-field">
+              <label for="a-disability">Dalyvumo (darbingumo) lygis</label>
+              <select id="a-disability" name="disabilityNpd" class="vmi-select" data-vmi-field="a-disability">
+                <option value="none">Nenustatytas (taikomas standartinis NPD)</option>
+                <option value="30-55">30–55 % dalyvumas (padidintas NPD)</option>
+                <option value="0-25">0–25 % dalyvumas (maksimalus NPD)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: B GRUPĖ -->
+      <div class="vmi-step-pane" id="step-grupe-b" data-step="grupe-b">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">B Grupė · Darbo pajamos ir socialinės išmokos</h2>
+            <p class="vmi-pane-subtitle">Patikrinkite darbdavių pateiktas darbo užmokesčio (kodas 01) ir Sodros išmokų sumas.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311B</span>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Darbo užmokestis ir su darbo santykiais susijusios pajamos</p>
+            <button type="button" class="vmi-help-btn" data-help-toggle="help-b-npd" aria-label="Paaiškinimas">?</button>
+          </div>
+          <div class="vmi-help-popover" id="help-b-npd">
+            Jei per metus keitėte darbą arba gavote priedą, mėnesinis darbdavių taikytas NPD gali viršyti metinį NPD — tokiu atveju deklaracijoje susidaro mokėtina GPM suma.
+          </div>
+
+          <div class="vmi-table-wrap">
+            <table class="vmi-table">
+              <thead>
+                <tr>
+                  <th>Darbdavys</th>
+                  <th>Kodas</th>
+                  <th>Valst.</th>
+                  <th class="vmi-num">Pajamos (Bruto)</th>
+                  <th class="vmi-num">Išskaičiuotas GPM</th>
+                  <th>Veiksmai</th>
+                </tr>
+              </thead>
+              <tbody id="b-income-rows"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+            <button type="button" class="vmi-btn" id="btn-b-add-row" data-vmi-field="b-add-employer">+ Pridėti darbo pajamų įrašą</button>
+            <span class="vmi-field-hint" id="b-npd-status-note"></span>
+          </div>
+
+          <div class="vmi-subpanel" id="b-add-form">
+            <div class="vmi-grid-3" style="margin-bottom:10px">
+              <div class="vmi-field">
+                <label for="b-new-employer">Darbdavio pavadinimas</label>
+                <input type="text" id="b-new-employer" class="vmi-input" placeholder="pvz., UAB „Naujas darbas“">
+              </div>
+              <div class="vmi-field">
+                <label for="b-new-gross">Metinės pajamos (€)</label>
+                <input type="number" id="b-new-gross" class="vmi-input mono" min="0" step="100" value="4800">
+              </div>
+              <div class="vmi-field">
+                <label for="b-new-gpm">Išskaičiuotas GPM (€)</label>
+                <input type="number" id="b-new-gpm" class="vmi-input mono" min="0" step="10" value="400">
+              </div>
+            </div>
+            <button type="button" class="vmi-btn vmi-btn-primary vmi-btn-sm" id="btn-b-save-new">Išsaugoti įrašą</button>
+            <button type="button" class="vmi-btn vmi-btn-sm" id="btn-b-cancel-new">Atšaukti</button>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. gavote Sodros ligos, motinystės ar nedarbo išmokų, kurių nėra sąraše?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="b-has-sodra" value="ne" checked data-vmi-field="b-sodra-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="b-has-sodra" value="taip" data-vmi-field="b-sodra-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="b-sodra-panel">
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="b-sodra-amount">Sodros išmokų suma (€)</label>
+                <input type="number" id="b-sodra-amount" class="vmi-input mono" min="0" step="50" value="450" data-vmi-field="b-sodra-amount">
+              </div>
+              <div class="vmi-field">
+                <label for="b-sodra-gpm">Išskaičiuotas GPM nuo išmokų (€)</label>
+                <input type="number" id="b-sodra-gpm" class="vmi-input mono" min="0" step="10" value="67.50" data-vmi-field="b-sodra-gpm">
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: C GRUPĖ -->
+      <div class="vmi-step-pane" id="step-grupe-c" data-step="grupe-c">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">C Grupė · Individuali veikla ir verslo liudijimas</h2>
+            <p class="vmi-pane-subtitle">Deklaruokite pajamas iš individualios veiklos pagal pažymą arba su verslo liudijimu.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311C</span>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. gavote pajamų iš individualios veiklos pagal pažymą?</p>
+            <button type="button" class="vmi-help-btn" data-help-toggle="help-c-iv" aria-label="Paaiškinimas">?</button>
+          </div>
+          <div class="vmi-help-popover" id="help-c-iv">
+            Galite pasirinkti 30 % nuo gautų pajamų (be išlaidas pagrindžiančių dokumentų) arba faktiškai patirtas išlaidas.
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="c-has-iv" value="ne" checked data-vmi-field="c-iv-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="c-has-iv" value="taip" data-vmi-field="c-iv-yes"> Taip</label>
+          </div>
+
+          <div class="vmi-subpanel" id="c-iv-panel">
+            <div class="vmi-grid-2" style="margin-bottom:12px">
+              <div class="vmi-field">
+                <label for="c-evrk">Veiklos rūšies kodas (EVRK)</label>
+                <select id="c-evrk" class="vmi-select" data-vmi-field="c-evrk">
+                  <option value="620100">620100 · Kompiuterių programavimo veikla</option>
+                  <option value="532000">532000 · Kita pašto ir kurjerių veikla</option>
+                  <option value="741000">741000 · Specializuoto dizaino veikla</option>
+                  <option value="855900">855900 · Kitas, niekur kitur nepriskirtas, švietimas</option>
+                </select>
+              </div>
+              <div class="vmi-field">
+                <label for="c-accounting">Apskaitos principas</label>
+                <select id="c-accounting" class="vmi-select" data-vmi-field="c-accounting">
+                  <option value="pinigu">Pinigų apskaitos principas</option>
+                  <option value="kaupimo">Kaupimo apskaitos principas</option>
+                </select>
+              </div>
+              <div class="vmi-field">
+                <label for="c-expense-method">Leidžiamų atskaitymų (išlaidų) būdas</label>
+                <select id="c-expense-method" class="vmi-select" data-vmi-field="c-expense-method">
+                  <option value="30pct">30 % nuo gautų pajamų (be dokumentų)</option>
+                  <option value="actual">Faktiškai patirtos išlaidos</option>
+                </select>
+              </div>
+              <div class="vmi-field">
+                <label for="c-vat-over">Ar viršyta 45 000 € PVM riba?</label>
+                <select id="c-vat-over" class="vmi-select" data-vmi-field="c-vat-over">
+                  <option value="ne">Ne</option>
+                  <option value="taip">Taip</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="c-iv-revenue">Gautos pajamos (€)</label>
+                <input type="number" id="c-iv-revenue" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="c-iv-revenue">
+              </div>
+              <div class="vmi-field">
+                <label for="c-iv-expenses">Leidžiami atskaitymai / išlaidos (€)</label>
+                <input type="number" id="c-iv-expenses" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="c-iv-expenses">
+                <span class="vmi-field-hint" id="c-iv-calc-hint">Apmokestinamasis pelnas: 0,00 € · Orientacinis GPM (5 %): 0,00 €</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. gavote pajamų vykdydami veiklą pagal verslo liudijimą?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="c-has-vl" value="ne" checked data-vmi-field="c-vl-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="c-has-vl" value="taip" data-vmi-field="c-vl-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="c-vl-panel">
+            <div class="vmi-field">
+              <label for="c-vl-revenue">Pajamos su verslo liudijimu (€)</label>
+              <input type="number" id="c-vl-revenue" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="c-vl-revenue">
+              <span class="vmi-field-hint">Mokestis už verslo liudijimą jau sumokėtas iš anksto (papildomas GPM skaičiuojamas tik viršijus 45 000 € ribą).</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: D GRUPĖ -->
+      <div class="vmi-step-pane" id="step-grupe-d" data-step="grupe-d">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">D Grupė · Turto pajamos</h2>
+            <p class="vmi-pane-subtitle">Nekilnojamojo turto, transporto priemonių pardavimo ir turto nuomos pajamos.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311D1 / D2</span>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. pardavėte nekilnojamojo turto (butą, namą, žemės sklypą)?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="d-has-nt" value="ne" checked data-vmi-field="d-nt-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="d-has-nt" value="taip" data-vmi-field="d-nt-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="d-nt-panel">
+            <div class="vmi-grid-3">
+              <div class="vmi-field">
+                <label for="d-nt-sale">Pardavimo kaina (€)</label>
+                <input type="number" id="d-nt-sale" class="vmi-input mono" min="0" step="500" value="0" data-vmi-field="d-nt-sale">
+              </div>
+              <div class="vmi-field">
+                <label for="d-nt-buy">Įsigijimo kaina (€)</label>
+                <input type="number" id="d-nt-buy" class="vmi-input mono" min="0" step="500" value="0" data-vmi-field="d-nt-buy">
+              </div>
+              <div class="vmi-field">
+                <label for="d-nt-10yr">Išlaikyta ≥ 10 m.?</label>
+                <select id="d-nt-10yr" class="vmi-select" data-vmi-field="d-nt-10yr">
+                  <option value="taip">Taip (neapmokestinama)</option>
+                  <option value="ne">Ne (15 % GPM nuo pelno)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar pardavėte automobilį ar kitą registruotiną turtą, išlaikytą trumpiau nei 3 metus?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="d-has-auto" value="ne" checked data-vmi-field="d-auto-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="d-has-auto" value="taip" data-vmi-field="d-auto-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="d-auto-panel">
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="d-auto-sale">Pardavimo suma (€)</label>
+                <input type="number" id="d-auto-sale" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="d-auto-sale">
+              </div>
+              <div class="vmi-field">
+                <label for="d-auto-buy">Įsigijimo suma (€)</label>
+                <input type="number" id="d-auto-buy" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="d-auto-buy">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar gavote būsto ar kito turto nuomos pajamų iš gyventojų (ne per įmonę)?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="d-has-rent" value="ne" checked data-vmi-field="d-rent-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="d-has-rent" value="taip" data-vmi-field="d-rent-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="d-rent-panel">
+            <div class="vmi-field">
+              <label for="d-rent-income">Metinės nuomos pajamos (€, taikomas 15 % GPM)</label>
+              <input type="number" id="d-rent-income" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="d-rent-income">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 5: E GRUPĖ -->
+      <div class="vmi-step-pane" id="step-grupe-e" data-step="grupe-e">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">E Grupė · Palūkanos, dividendai ir finansinės priemonės</h2>
+            <p class="vmi-pane-subtitle">Banko indėlių palūkanos, akcijų / ETF pardavimo pelnas ir gauti dividendai.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311E / H</span>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. gavote palūkanų už indėlius ar P2P skolinimą?</p>
+            <button type="button" class="vmi-help-btn" data-help-toggle="help-e-int" aria-label="Paaiškinimas">?</button>
+          </div>
+          <div class="vmi-help-popover" id="help-e-int">
+            Iki 500 € per metus gautos indėlių ir vertybinių popierių palūkanos neapmokestinamos; viršijanti dalis apmokestinama 15 % GPM.
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="e-has-int" value="ne" checked data-vmi-field="e-int-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="e-has-int" value="taip" data-vmi-field="e-int-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="e-int-panel">
+            <div class="vmi-field">
+              <label for="e-interest">Gautų palūkanų suma (€)</label>
+              <input type="number" id="e-interest" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="e-interest">
+            </div>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar pardavėte akcijų, ETF ar kitų finansinių priemonių?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="e-has-fin" value="ne" checked data-vmi-field="e-fin-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="e-has-fin" value="taip" data-vmi-field="e-fin-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="e-fin-panel">
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="e-fin-sale">Pardavimo pajamos (€)</label>
+                <input type="number" id="e-fin-sale" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="e-fin-sale">
+              </div>
+              <div class="vmi-field">
+                <label for="e-fin-buy">Įsigijimo kaina (€)</label>
+                <input type="number" id="e-fin-buy" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="e-fin-buy">
+              </div>
+            </div>
+            <span class="vmi-field-hint">Iki 500 € finansinių priemonių pardavimo pelno per metus neapmokestinama.</span>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar gavote dividendų?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="e-has-div" value="ne" checked data-vmi-field="e-div-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="e-has-div" value="taip" data-vmi-field="e-div-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="e-div-panel">
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="e-div-amount">Dividendai (€)</label>
+                <input type="number" id="e-div-amount" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="e-div-amount">
+              </div>
+              <div class="vmi-field">
+                <label for="e-div-paid">Jau išskaičiuotas GPM (€)</label>
+                <input type="number" id="e-div-paid" class="vmi-input mono" min="0" step="10" value="0" data-vmi-field="e-div-paid">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 6: F GRUPĖ -->
+      <div class="vmi-step-pane" id="step-grupe-f" data-step="grupe-f">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">F Grupė · Kitos pajamos</h2>
+            <p class="vmi-pane-subtitle">Dovanos iš ne artimų giminaičių, laimėjimai ir kitos kitose grupėse nepriskirtos pajamos.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311F1 / F2</span>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar gavote dovanų (iš ne artimų giminaičių), kurių bendra vertė viršija 2 500 €?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="f-has-gift" value="ne" checked data-vmi-field="f-gift-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="f-has-gift" value="taip" data-vmi-field="f-gift-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="f-gift-panel">
+            <div class="vmi-field">
+              <label for="f-gift-amount">Bendra dovanų vertė (€, 15 % GPM virš 2 500 €)</label>
+              <input type="number" id="f-gift-amount" class="vmi-input mono" min="0" step="100" value="0" data-vmi-field="f-gift-amount">
+            </div>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar gavote kitų apmokestinamųjų pajamų (pvz., honorarų, prizų)?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="f-has-other" value="ne" checked data-vmi-field="f-other-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="f-has-other" value="taip" data-vmi-field="f-other-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="f-other-panel">
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="f-other-amount">Pajamų suma (€)</label>
+                <input type="number" id="f-other-amount" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="f-other-amount">
+              </div>
+              <div class="vmi-field">
+                <label for="f-other-gpm">Jau išskaičiuotas GPM (€)</label>
+                <input type="number" id="f-other-gpm" class="vmi-input mono" min="0" step="10" value="0" data-vmi-field="f-other-gpm">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 7: G GRUPĖ -->
+      <div class="vmi-step-pane" id="step-grupe-g" data-step="grupe-g">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">G Grupė · Išlaidos, mažinančios pajamas (Lengvatos)</h2>
+            <p class="vmi-pane-subtitle">Deklaruokite studijų, gyvybės draudimo ar III pakopos pensijų įmokas GPM susigrąžinimui.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311G</span>
+        </div>
+
+        <div class="vmi-alert">
+          <strong>Lengvatų limitas (GPMĮ 21 str.):</strong> gyvybės draudimo ir III pakopos pensijų įmokų bendra atimama suma negali viršyti <strong>1 500 €</strong> per metus, o visos lengvatos kartu — <strong>25 %</strong> apmokestinamųjų pajamų.
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar 2025 m. mokėjote už studijas ar formalųjį profesinį mokymą?</p>
+            <button type="button" class="vmi-help-btn" data-help-toggle="help-g-tuition" aria-label="Paaiškinimas">?</button>
+          </div>
+          <div class="vmi-help-popover" id="help-g-tuition">
+            Susigrąžinti galima 20 % GPM nuo savo lėšomis sumokėtų studijų įmokų (arba pradėtos grąžinti studijų paskolos įmokų).
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="g-has-tuition" value="ne" data-vmi-field="g-tuition-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="g-has-tuition" value="taip" checked data-vmi-field="g-tuition-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel is-open" id="g-tuition-panel">
+            <div class="vmi-grid-2">
+              <div class="vmi-field">
+                <label for="g-school-name">Mokymo įstaigos pavadinimas</label>
+                <input type="text" id="g-school-name" class="vmi-input" value="Vilniaus universitetas" data-vmi-field="g-school-name">
+              </div>
+              <div class="vmi-field">
+                <label for="g-tuition-amount">Sumokėta už studijas (€)</label>
+                <input type="number" id="g-tuition-amount" class="vmi-input mono" min="0" step="50" value="1600" data-vmi-field="g-tuition-amount">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar mokėjote investicinio gyvybės draudimo įmokų (pagal senąsias sutartis)?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="g-has-life" value="ne" checked data-vmi-field="g-life-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="g-has-life" value="taip" data-vmi-field="g-life-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="g-life-panel">
+            <div class="vmi-field">
+              <label for="g-life-amount">Gyvybės draudimo įmokos (€)</label>
+              <input type="number" id="g-life-amount" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="g-life-amount">
+            </div>
+          </div>
+        </div>
+
+        <div class="vmi-q-block">
+          <div class="vmi-q-head">
+            <p class="vmi-q-title">Ar mokėjote III pakopos pensijų fondų įmokų?</p>
+          </div>
+          <div class="vmi-radio-row">
+            <label class="vmi-radio-pill"><input type="radio" name="g-has-pen3" value="ne" checked data-vmi-field="g-pen3-no"> Ne</label>
+            <label class="vmi-radio-pill"><input type="radio" name="g-has-pen3" value="taip" data-vmi-field="g-pen3-yes"> Taip</label>
+          </div>
+          <div class="vmi-subpanel" id="g-pen3-panel">
+            <div class="vmi-field">
+              <label for="g-pen3-amount">III pakopos pensijų įmokos (€)</label>
+              <input type="number" id="g-pen3-amount" class="vmi-input mono" min="0" step="50" value="0" data-vmi-field="g-pen3-amount">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 8: DEKLARACIJOS FORMAVIMAS IR PERŽIŪRA -->
+      <div class="vmi-step-pane" id="step-perziura" data-step="perziura">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">Deklaracijos formavimas ir peržiūra</h2>
+            <p class="vmi-pane-subtitle">Loginių klaidų tikrinimas atliktas realiu laiku. Patikrinkite galutinius GPM311 skaičiavimus prieš pateikiant.</p>
+          </div>
+          <span class="vmi-form-code-pill mono">GPM311 · Suvestinė</span>
+        </div>
+
+        <div class="vmi-alert is-success" id="review-validation-banner">
+          Deklaracija suformuota sėkmingai · Loginių klaidų nerasta ✓
+        </div>
+
+        <div class="vmi-outcome-box" id="review-outcome-box">
+          <div class="vmi-outcome-label" id="review-outcome-label">Grąžintina pajamų mokesčio suma (permoka)</div>
+          <div class="vmi-outcome-val mono" id="review-outcome-val">+320,00 €</div>
+          <div style="font-size:13px" id="review-outcome-note"></div>
+        </div>
+
+        <div class="vmi-table-wrap">
+          <table class="vmi-table">
+            <thead>
+              <tr>
+                <th>Deklaracijos rodiklis</th>
+                <th>Grupė</th>
+                <th class="vmi-num">Suma</th>
+              </tr>
+            </thead>
+            <tbody id="review-summary-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="vmi-q-block" style="margin-top:14px">
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer">
+            <input type="checkbox" id="review-confirm-check" data-vmi-field="review-confirm" style="margin-top:3px;accent-color:var(--vmi-green)">
+            <span>Patvirtinu, kad šioje GPM311 deklaracijoje pateikti duomenys yra teisingi (mokomoji deklaracija).</span>
+          </label>
+          <div class="vmi-alert is-warn" id="review-confirm-error" style="display:none;margin-top:10px;margin-bottom:0">
+            Prieš pateikdami deklaraciją, pažymėkite patvirtinimo varnelę.
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 9: PATEIKTA DEKLARACIJA -->
+      <div class="vmi-step-pane" id="step-pateikta" data-step="pateikta">
+        <div class="vmi-pane-head">
+          <div>
+            <h2 class="vmi-pane-title">Deklaracija pateikta ir priimta</h2>
+            <p class="vmi-pane-subtitle">Peržiūrėti priimtą deklaraciją vėliau galite skiltyje „Deklaravimas → Pateikti dokumentai ir formos“.</p>
+          </div>
+          <span class="vmi-form-code-pill mono" id="submitted-doc-id">Dok. Nr. EDS-2026-0000</span>
+        </div>
+
+        <div class="vmi-alert is-success">
+          <strong>Statusas: Priimta</strong> · Papildomas statusas: <em>Vertinami deklaracijos duomenys</em> · Pateikta: <span class="mono" id="submitted-timestamp"></span>
+        </div>
+
+        <div class="vmi-outcome-box" id="submitted-outcome-box">
+          <div class="vmi-outcome-label" id="submitted-outcome-label">Grąžintina pajamų mokesčio suma</div>
+          <div class="vmi-outcome-val mono" id="submitted-outcome-val">+320,00 €</div>
+          <div style="font-size:13.5px" id="submitted-outcome-details"></div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px" id="submitted-action-row">
+          <button type="button" class="vmi-btn vmi-btn-primary" id="btn-open-viisp" style="display:none" data-vmi-field="payViispBtn">
+            Mokėti pajamų mokestį (per VIISP)
+          </button>
+          <button type="button" class="vmi-btn" id="btn-print-pdf" data-vmi-field="downloadPdfBtn">
+            Atsisiųsti PDF / Spausdinti
+          </button>
+          <button type="button" class="vmi-btn" id="btn-revise-declaration" data-vmi-field="reviseBtn">
+            Tikslinti deklaraciją
+          </button>
+          <button type="button" class="vmi-btn" id="btn-restart-wizard">
+            Grįžti į pradžią
+          </button>
+        </div>
+
+        <div class="vmi-alert is-success" id="viisp-paid-banner" style="display:none;margin-top:14px">
+          <strong>Mokėjimas per VIISP patvirtintas ✓</strong> Įmoka pagal kodą <span class="mono">1441</span> užregistruota mokomojoje sistemoje.
+        </div>
+      </div>
+
+      <!-- Wizard Footer Navigation -->
+      <div class="vmi-pane-footer" id="wizard-footer-nav">
+        <button type="button" class="vmi-btn" id="btn-step-prev" data-vmi-field="prevBtn">← Atgal</button>
+        <div class="vmi-footer-right">
+          <button type="button" class="vmi-btn" id="btn-save-draft" data-vmi-field="saveDraftBtn">Išsaugoti juodraštį</button>
+          <button type="button" class="vmi-btn vmi-btn-primary" id="btn-step-next" data-vmi-field="nextBtn">Tęsti →</button>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="container site-footer">
-    <strong>Money Dad (Tėtis Finance)</strong> · Educational guide built for F4 Hackathon Challenge using 2026 Lithuania payroll/NPD parameters (MMA €1,153, max NPD €747/mo, GPM 20%, PSD 6.98%, VSD 12.52%). Always verify final figures on <a href="https://www.vmi.lt" target="_blank" rel="noopener noreferrer">vmi.lt</a> before submitting official tax filings.
+  <!-- VIISP Payment Mock Modal -->
+  <div class="vmi-modal-backdrop" id="viisp-modal" role="dialog" aria-modal="true" aria-labelledby="viisp-modal-title">
+    <div class="vmi-modal">
+      <div class="vmi-modal-head">
+        <h3 id="viisp-modal-title">VIISP · Elektroninių valdžios vartų mokėjimas</h3>
+        <button type="button" class="vmi-btn vmi-btn-sm" id="btn-close-viisp">Uždaryti</button>
+      </div>
+      <div class="vmi-modal-body">
+        <p style="margin-top:0;font-size:13.5px">Pasirinkite mokėjimo būdą mokėtinai GPM sumai apmokėti (mokomasis simuliatorius):</p>
+        <div class="vmi-table-wrap">
+          <table class="vmi-table">
+            <tbody>
+              <tr><th>Gavėjas</th><td>Valstybinė mokesčių inspekcija prie LR FM</td></tr>
+              <tr><th>Įmokos kodas</th><td class="mono"><strong>1441</strong> (Gyventojų pajamų mokestis)</td></tr>
+              <tr><th>Mokėtina suma</th><td class="mono"><strong id="viisp-modal-amount">0,00 €</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="vmi-field" style="margin-bottom:14px">
+          <label for="viisp-bank-select">Bankas</label>
+          <select id="viisp-bank-select" class="vmi-select">
+            <option value="swedbank">Swedbank</option>
+            <option value="seb">SEB bankas</option>
+            <option value="luminor">Luminor</option>
+            <option value="siauliu">Šiaulių bankas</option>
+            <option value="revolut">Revolut</option>
+          </select>
+        </div>
+        <button type="button" class="vmi-btn vmi-btn-primary" style="width:100%" id="btn-confirm-viisp">
+          Patvirtinti mokėjimą (Simuliacija)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Institutional Footer -->
+  <footer class="vmi-footer">
+    <div class="vmi-container vmi-footer-inner">
+      <span>© Valstybinė mokesčių inspekcija prie Lietuvos Respublikos finansų ministerijos (Mokomoji EDS GPM311 vedlio kopija)</span>
+      <span>Sukurta pagal oficialų VMI vedlio vadovą testavimui be Smart-ID</span>
+    </div>
   </footer>
 
-  <script src="shared/tax-math.js"></script>
-  <script src="shared/dad-data.js"></script>
-  <script src="shared/dad-ai.js"></script>
-  <script src="shared/dad-widget.js"></script>
-  <script src="app/sandbox.js"></script>
+  <script src="vmi.js"></script>
 </body>
 </html>

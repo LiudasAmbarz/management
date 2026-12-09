@@ -1,0 +1,793 @@
+:root {
+  --vmi-green: #007A5E;
+  --vmi-green-dark: #005F49;
+  --vmi-green-deep: #004D3B;
+  --vmi-green-soft: #E8F4F0;
+  --vmi-green-border: #B5D8CD;
+  --bg: #F2F4F6;
+  --surface: #FFFFFF;
+  --surface-alt: #F8FAFB;
+  --border: #D8DFE5;
+  --border-strong: #B7C2CC;
+  --ink: #1C252C;
+  --ink-muted: #52606B;
+  --warn-bg: #FDF2F2;
+  --warn-border: #F2B8B5;
+  --warn-ink: #B3261E;
+  --info-bg: #EEF5FA;
+  --info-border: #C4DCF0;
+  --info-ink: #1A5276;
+  --radius: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.vmi-container {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Institutional Top Header */
+.vmi-top-header {
+  background: var(--surface);
+  border-bottom: 3px solid var(--vmi-green);
+}
+
+.vmi-top-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.vmi-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vmi-logo-svg {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.vmi-org-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--vmi-green-dark);
+  letter-spacing: -0.01em;
+}
+
+.vmi-org-sub {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.vmi-top-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.vmi-badge-sandbox {
+  background: var(--vmi-green-soft);
+  color: var(--vmi-green-dark);
+  border: 1px solid var(--vmi-green-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Sub-header Bar */
+.vmi-subbar {
+  background: var(--vmi-green-dark);
+  color: #FFFFFF;
+  padding: 10px 0;
+}
+
+.vmi-subbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vmi-wizard-heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.vmi-user-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.vmi-user-pill {
+  background: rgba(255, 255, 255, 0.14);
+  padding: 4px 10px;
+  border-radius: 4px;
+  color: #FFFFFF;
+}
+
+.vmi-profile-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vmi-profile-select {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: var(--vmi-green-deep);
+  color: #FFFFFF;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Main Workspace Layout */
+.vmi-workspace {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+  padding: 20px 0 48px 0;
+  align-items: start;
+}
+
+/* Left Stepper Navigation */
+.vmi-sidebar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.vmi-sidebar-title {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.vmi-step-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+
+.vmi-step-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  padding: 9px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+
+.vmi-step-btn:hover {
+  background: var(--surface-alt);
+}
+
+.vmi-step-btn.is-active {
+  background: var(--vmi-green-soft);
+  color: var(--vmi-green-dark);
+  font-weight: 700;
+}
+
+.vmi-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vmi-step-btn.is-done .vmi-step-dot {
+  background: var(--vmi-green);
+  border-color: var(--vmi-green);
+  color: #FFFFFF;
+}
+
+.vmi-step-btn.is-active .vmi-step-dot {
+  background: var(--vmi-green-dark);
+  border-color: var(--vmi-green-dark);
+  color: #FFFFFF;
+}
+
+.vmi-step-meta {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.vmi-sidebar-summary {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  background: var(--surface-alt);
+}
+
+.vmi-summary-caption {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+
+.vmi-summary-figure {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--vmi-green-dark);
+}
+
+.vmi-summary-figure.is-due {
+  color: var(--warn-ink);
+}
+
+/* Main Wizard Panel */
+.vmi-main-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.vmi-step-pane {
+  display: none;
+}
+
+.vmi-step-pane.is-active {
+  display: block;
+}
+
+.vmi-pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.vmi-pane-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--vmi-green-dark);
+}
+
+.vmi-pane-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+}
+
+.vmi-form-code-pill {
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 4px;
+  color: var(--ink-muted);
+}
+
+/* Alert & Info Boxes */
+.vmi-alert {
+  border-radius: 4px;
+  padding: 11px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  border: 1px solid var(--info-border);
+  background: var(--info-bg);
+  color: var(--info-ink);
+}
+
+.vmi-alert.is-success {
+  border-color: var(--vmi-green-border);
+  background: var(--vmi-green-soft);
+  color: var(--vmi-green-deep);
+}
+
+.vmi-alert.is-warn {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+/* Method Cards on Start Step */
+.vmi-method-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.vmi-method-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vmi-method-card.is-recommended {
+  border-color: var(--vmi-green);
+  background: #F4FAF7;
+}
+
+.vmi-method-card h3 {
+  margin: 0 0 6px 0;
+  font-size: 15.5px;
+  color: var(--vmi-green-dark);
+}
+
+.vmi-method-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* Pažymos kortelė drawer */
+.vmi-pazyma-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.vmi-pazyma-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.vmi-pazyma-body {
+  display: none;
+  padding: 14px 16px;
+}
+
+.vmi-pazyma-body.is-open {
+  display: block;
+}
+
+/* Questions & Form Groups */
+.vmi-q-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  margin-bottom: 14px;
+  background: var(--surface);
+}
+
+.vmi-q-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.vmi-q-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.vmi-help-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--vmi-green);
+  background: var(--surface);
+  color: var(--vmi-green-dark);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.vmi-help-btn:hover {
+  background: var(--vmi-green-soft);
+}
+
+.vmi-help-popover {
+  display: none;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  color: var(--info-ink);
+  border-radius: 4px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
+.vmi-help-popover.is-open {
+  display: block;
+}
+
+.vmi-radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vmi-radio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-alt);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.vmi-radio-pill input {
+  accent-color: var(--vmi-green);
+  cursor: pointer;
+}
+
+.vmi-subpanel {
+  display: none;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+
+.vmi-subpanel.is-open {
+  display: block;
+}
+
+/* Form Grids & Inputs */
+.vmi-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.vmi-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.vmi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vmi-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.vmi-input,
+.vmi-select {
+  width: 100%;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: var(--ink);
+  background: #FFFFFF;
+}
+
+.vmi-input:focus,
+.vmi-select:focus {
+  outline: 2px solid rgba(0, 122, 94, 0.25);
+  border-color: var(--vmi-green);
+}
+
+.vmi-field-hint {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+/* Official VMI Tables */
+.vmi-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.vmi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.vmi-table th {
+  text-align: left;
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.vmi-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.vmi-table tr:last-child td {
+  border-bottom: none;
+}
+
+.vmi-num {
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+
+/* Buttons */
+.vmi-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 15px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.vmi-btn:hover:not(:disabled) {
+  background: var(--surface-alt);
+  border-color: #8E9CA8;
+}
+
+.vmi-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vmi-btn-primary {
+  background: var(--vmi-green);
+  border-color: var(--vmi-green);
+  color: #FFFFFF;
+}
+
+.vmi-btn-primary:hover:not(:disabled) {
+  background: var(--vmi-green-dark);
+  border-color: var(--vmi-green-dark);
+}
+
+.vmi-btn-sm {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.vmi-btn-danger {
+  color: var(--warn-ink);
+  border-color: var(--warn-border);
+}
+
+.vmi-btn-danger:hover:not(:disabled) {
+  background: var(--warn-bg);
+}
+
+/* Step Footer Bar */
+.vmi-pane-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.vmi-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Outcome Card */
+.vmi-outcome-box {
+  border-radius: 6px;
+  padding: 18px;
+  border: 1px solid var(--vmi-green-border);
+  background: var(--vmi-green-soft);
+  margin-bottom: 16px;
+}
+
+.vmi-outcome-box.is-due {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+.vmi-outcome-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.vmi-outcome-val {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--vmi-green-deep);
+  margin: 4px 0;
+}
+
+.vmi-outcome-box.is-due .vmi-outcome-val {
+  color: var(--warn-ink);
+}
+
+/* VIISP Modal */
+.vmi-modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 28, 36, 0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.vmi-modal-backdrop.is-open {
+  display: flex;
+}
+
+.vmi-modal {
+  width: 460px;
+  max-width: 100%;
+  background: #FFFFFF;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.vmi-modal-head {
+  background: var(--vmi-green-dark);
+  color: #FFFFFF;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vmi-modal-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.vmi-modal-body {
+  padding: 18px 16px;
+}
+
+/* Institutional Footer */
+.vmi-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 14px 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.vmi-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 920px) {
+  .vmi-workspace {
+    grid-template-columns: 1fr;
+  }
+  .vmi-method-grid,
+  .vmi-grid-2,
+  .vmi-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .vmi-sidebar,
+  .vmi-pane-footer,
+  .vmi-profile-wrap,
+  .vmi-badge-sandbox,
+  .vmi-btn,
+  .vmi-help-btn {
+    display: none !important;
+  }
+  .vmi-workspace {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+  body {
+    background: #FFFFFF;
+  }
+  .vmi-main-card {
+    border: none;
+    padding: 0;
+  }
+}
