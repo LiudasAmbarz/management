@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "Money Dad — Lithuanian VMI Tax & Money Guide",
+  "version": "1.0.0",
+  "description": "Friendly Lithuanian dad companion at the bottom-right of your browser helping with VMI GPM311 taxes, payslips, BNPL traps, AI Q&A, and dad jokes.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Money Dad Settings",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://deklaravimas.vmi.lt/*",
+        "https://www.vmi.lt/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "https://*.github.io/*"
+      ],
+      "css": [
+        "shared/dad-widget.css"
+      ],
+      "js": [
+        "shared/tax-math.js",
+        "shared/dad-data.js",
+        "shared/dad-ai.js",
+        "shared/dad-widget.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/dad-avatar.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}
